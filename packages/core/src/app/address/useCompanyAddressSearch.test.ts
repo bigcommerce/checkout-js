@@ -160,7 +160,9 @@ describe('useCompanyAddressSearch', () => {
         });
 
         expect(result.current.filteredAddresses).toHaveLength(2);
-        expect(result.current.filteredAddresses[0]).toBe(billingAddresses[1]);
+        expect(result.current.filteredAddresses[0]).toEqual(
+            expect.objectContaining({ id: 2, address1: '2 Company Way' }),
+        );
         expect(result.current.filteredAddresses[1]).toEqual(
             expect.objectContaining({
                 id: 999,
@@ -169,6 +171,185 @@ describe('useCompanyAddressSearch', () => {
                 address2: '',
                 phone: '',
                 isBilling: true,
+            }),
+        );
+    });
+
+    describe('company name', () => {
+        const searchFor = async (nodes: CompanyAddress[]) => {
+            searchCompanyAddresses.mockResolvedValue(createSearchResult(nodes));
+
+            const { result, rerender } = renderCompanyAddressSearch({
+                addresses: billingAddresses,
+                searchQuery: '',
+                type: AddressType.Billing,
+            });
+
+            rerender({
+                addresses: billingAddresses,
+                searchQuery: 'main',
+                type: AddressType.Billing,
+            });
+
+            await advanceSearchDebounce();
+
+            return result;
+        };
+
+        it('surfaces the company name from the search result', async () => {
+            const result = await searchFor([
+                createCompanyAddressNode(999, { company: 'Acme Inc' }),
+            ]);
+
+            expect(result.current.filteredAddresses[0].company).toBe('Acme Inc');
+        });
+
+        it('defaults the company name to an empty string when it is missing', async () => {
+            const result = await searchFor([
+                createCompanyAddressNode(998, { company: null }),
+                createCompanyAddressNode(999),
+            ]);
+
+            expect(result.current.filteredAddresses.map(({ company }) => company)).toEqual([
+                '',
+                '',
+            ]);
+        });
+    });
+
+    describe('extra fields', () => {
+        const searchForExtraFields = async (extraFields: CompanyAddress['extraFields']) => {
+            searchCompanyAddresses.mockResolvedValue(
+                createSearchResult([createCompanyAddressNode(999, { extraFields })]),
+            );
+
+            const { result, rerender } = renderCompanyAddressSearch({
+                addresses: billingAddresses,
+                searchQuery: '',
+                type: AddressType.Billing,
+            });
+
+            rerender({
+                addresses: billingAddresses,
+                searchQuery: 'main',
+                type: AddressType.Billing,
+            });
+
+            await advanceSearchDebounce();
+
+            return result.current.filteredAddresses[0].extraFields;
+        };
+
+        it('maps every extra field type to its value keyed by the stringified field id', async () => {
+            const extraFields = await searchForExtraFields([
+                {
+                    __typename: 'TextExtraFieldValue',
+                    name: 'Text',
+                    fieldEntityId: 1,
+                    text: 'some text',
+                },
+                {
+                    __typename: 'MultilineTextExtraFieldValue',
+                    name: 'Multiline',
+                    fieldEntityId: 2,
+                    multilineText: 'line one\nline two',
+                },
+                {
+                    __typename: 'NumberExtraFieldValue',
+                    name: 'Number',
+                    fieldEntityId: 3,
+                    number: 42,
+                },
+                {
+                    __typename: 'MultipleChoiceExtraFieldValue',
+                    name: 'Choice',
+                    fieldEntityId: 4,
+                    value: 'Option B',
+                },
+            ]);
+
+            expect(extraFields).toEqual([
+                { fieldId: '1', fieldValue: 'some text' },
+                { fieldId: '2', fieldValue: 'line one\nline two' },
+                { fieldId: '3', fieldValue: 42 },
+                { fieldId: '4', fieldValue: 'Option B' },
+            ]);
+        });
+
+        it('skips extra fields without a field entity id', async () => {
+            const extraFields = await searchForExtraFields([
+                {
+                    __typename: 'TextExtraFieldValue',
+                    name: 'Missing id',
+                    fieldEntityId: null,
+                    text: 'skipped',
+                },
+                {
+                    __typename: 'TextExtraFieldValue',
+                    name: 'Undefined id',
+                    text: 'skipped',
+                },
+                {
+                    __typename: 'NumberExtraFieldValue',
+                    name: 'Zero id',
+                    fieldEntityId: 0,
+                    number: 7,
+                },
+            ]);
+
+            expect(extraFields).toEqual([{ fieldId: '0', fieldValue: 7 }]);
+        });
+
+        it('returns an empty list when the address has no extra fields', async () => {
+            expect(await searchForExtraFields([])).toEqual([]);
+        });
+    });
+
+    it('refreshes a cached address with the search result but keeps its custom fields', async () => {
+        const customFields = [{ fieldId: 'field_25', fieldValue: 'custom value' }];
+        const cachedAddresses = [
+            createCustomerAddress(2, {
+                address1: 'Cached Street',
+                company: 'Stale Co',
+                customFields,
+                extraFields: [{ fieldId: '1', fieldValue: 'stale' }],
+            }),
+        ];
+
+        searchCompanyAddresses.mockResolvedValue(
+            createSearchResult([
+                createCompanyAddressNode(2, {
+                    company: 'Fresh Co',
+                    extraFields: [
+                        {
+                            __typename: 'TextExtraFieldValue',
+                            name: 'Text',
+                            fieldEntityId: 1,
+                            text: 'fresh',
+                        },
+                    ],
+                }),
+            ]),
+        );
+
+        const { result, rerender } = renderCompanyAddressSearch({
+            addresses: cachedAddresses,
+            searchQuery: '',
+            type: AddressType.Billing,
+        });
+
+        rerender({ addresses: cachedAddresses, searchQuery: 'main', type: AddressType.Billing });
+
+        await advanceSearchDebounce();
+
+        expect(result.current.filteredAddresses).toHaveLength(1);
+        expect(result.current.filteredAddresses[0]).toEqual(
+            expect.objectContaining({
+                id: 2,
+                address1: '2 Company Way',
+                company: 'Fresh Co',
+                extraFields: [{ fieldId: '1', fieldValue: 'fresh' }],
+                customFields,
             }),
         );
     });
