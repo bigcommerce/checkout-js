@@ -216,7 +216,7 @@
             "unsupported_error": "Les modes de paiement suivants ne sont pas pris en charge par Embedded Checkout : {methods}. Veuillez nous contacter pour obtenir de l'aide."
         },
         "payment": {
-            "affirm_name_text": "Confirmer",
+            "affirm_name_text": "Affirm",
             "affirm_display_name_text": "Payer en plusieurs fois",
             "affirm_body_text": "Vous allez être redirigé·e vers Affirm afin de finaliser votre achat en toute sécurité. Il vous suffira de renseigner certaines informations de base pour obtenir une réponse en temps réel. La vérification de votre éligibilité n'affectera en rien votre fiabilité.",
             "afterpay_name_text": "Afterpay",
