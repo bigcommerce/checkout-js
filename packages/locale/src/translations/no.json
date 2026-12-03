@@ -216,7 +216,7 @@
             "unsupported_error": "Følgende betalingsmåter støttes ikke av Embedded Checkout: {methods}. Ta kontakt med oss for å få hjelp."
         },
         "payment": {
-            "affirm_name_text": "Bekreft",
+            "affirm_name_text": "Affirm",
             "affirm_display_name_text": "Betal over tid",
             "affirm_body_text": "Du viderekobles til Affirm for å fullføre kjøpet på en sikker måte. Bare fyll ut noen felt med grunnleggende informasjon og få en avgjørelse i sanntid. En sjekk om du er kvalifisert påvirker ikke kredittscoren din.",
             "afterpay_name_text": "Afterpay",
