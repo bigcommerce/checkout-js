@@ -216,7 +216,7 @@
             "unsupported_error": "Następujące metody płatności nie są obsługiwane przez Embedded Checkout: {methods}. Skontaktuj się z nami, aby uzyskać pomoc."
         },
         "payment": {
-            "affirm_name_text": "Afirmuj",
+            "affirm_name_text": "Affirm",
             "affirm_display_name_text": "Płać w czasie",
             "affirm_body_text": "Zostaniesz przekierowany na stronę Affirm, aby bezpiecznie dokończyć swój zakup. Wystarczy wypełnić kilka podstawowych informacji, by otrzymać decyzję w czasie rzeczywistym. Sprawdzenie Twojej kwalifikowalności nie będzie miało wpływu na Twoją ocenę kredytową.",
             "afterpay_name_text": "Afterpay",

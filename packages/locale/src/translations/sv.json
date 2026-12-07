@@ -216,7 +216,7 @@
             "unsupported_error": "Följande betalningsmetoder stöds inte av inbyggd kassa: {methods}. Kontakta oss för att få hjälp."
         },
         "payment": {
-            "affirm_name_text": "Bekräfta",
+            "affirm_name_text": "Affirm",
             "affirm_display_name_text": "Betala med tiden",
             "affirm_body_text": "Du kommer att omdirigeras till Affirm för att slutföra ditt köp på ett säkert sätt. Fyll i grundläggande information och få ett beslut i realtid. Din kreditvärdighet påverkas inte när du kontrollerar din behörighet.",
             "afterpay_name_text": "Afterpay",
