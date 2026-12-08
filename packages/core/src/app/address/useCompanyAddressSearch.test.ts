@@ -51,6 +51,7 @@ describe('useCompanyAddressSearch', () => {
         country: 'Australia',
         countryCode: 'AU',
         isBilling: true,
+        extraFields: [],
         ...overrides,
     });
 
