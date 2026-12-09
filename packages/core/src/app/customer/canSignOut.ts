@@ -3,7 +3,7 @@ import { every } from 'lodash';
 
 import { SUPPORTED_METHODS } from './getSupportedMethods';
 
-const SUPPORTED_SIGNOUT_METHODS = ['amazonpay'];
+const SUPPORTED_SIGNOUT_METHODS = ['amazonpay', 'braintreepaypal'];
 
 export const isSupportedSignoutMethod = (methodId: string): boolean => {
     return SUPPORTED_SIGNOUT_METHODS.includes(methodId);

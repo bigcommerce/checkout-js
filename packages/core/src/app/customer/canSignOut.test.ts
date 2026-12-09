@@ -31,4 +31,11 @@ describe('canSignOut()', () => {
 
         expect(canSignOut(customer, checkout, 'amazonpay')).toBe(true);
     });
+
+    it('returns true if customer uses braintreepaypal as checkout method', () => {
+        const customer = getCustomer();
+        const checkout = getCheckoutWithPayments();
+
+        expect(canSignOut(customer, checkout, 'braintreepaypal')).toBe(true);
+    });
 });
