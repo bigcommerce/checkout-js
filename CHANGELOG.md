@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.937.0](https://github.com/bigcommerce/checkout-js/compare/v1.936.2...v1.937.0) (2026-12-09)
+
+
+### Features
+
+* **payment:** PI-5492 [Mollie][FE] Remove the code ([4343855](https://github.com/bigcommerce/checkout-js/commit/4343855a63eb481ae75e62ad350657884aa4cba0))
+
+
+### Bug Fixes
+
+* **payment:** PI-5832 Keep the Affirm name untranslated in French ([de3c9ee](https://github.com/bigcommerce/checkout-js/commit/de3c9eee17305e8a55fbe86cc2d9d971bcab3c46))
+* **payment:** PI-5832 Keep the Affirm name untranslated in German, Polish, Norwegian and Swedish ([14b3305](https://github.com/bigcommerce/checkout-js/commit/14b330593552e75804140fccdcec159362bd39be))
+
 ### [1.936.3](https://github.com/bigcommerce/checkout-js/compare/v1.936.2...v1.936.3) (2026-11-19)
 
 ### [1.936.2](https://github.com/bigcommerce/checkout-js/compare/v1.936.1...v1.936.2) (2026-11-19)
