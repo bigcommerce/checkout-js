@@ -194,7 +194,7 @@ jobs:
       - run:
           name: "Push commits and tag to GitHub"
           command: |
-            git push --follow-tags origin $CIRCLE_BRANCH
+            git push --atomic --follow-tags origin $CIRCLE_BRANCH
       - run:
           name: "Export release version to file"
           command: |
