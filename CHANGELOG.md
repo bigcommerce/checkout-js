@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.938.0](https://github.com/bigcommerce/checkout-js/compare/v1.937.1...v1.938.0) (2026-12-09)
+
+
+### Features
+
+* **checkout:** CHECKOUT-10565 Surface Company Name ([#3485](https://github.com/bigcommerce/checkout-js/issues/3485)) ([7b28d25](https://github.com/bigcommerce/checkout-js/commit/7b28d25feb9edb4bd7cfdef927afdd305eeb49d5))
+
 ### [1.937.1](https://github.com/bigcommerce/checkout-js/compare/v1.937.0...v1.937.1) (2026-12-09)
 
 ## [1.937.0](https://github.com/bigcommerce/checkout-js/compare/v1.936.2...v1.937.0) (2026-12-09)
