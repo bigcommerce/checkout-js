@@ -1,5 +1,6 @@
 import { createCheckoutService, type LanguageService } from '@bigcommerce/checkout-sdk';
 import { createBraintreePaypalPaymentStrategy } from '@bigcommerce/checkout-sdk/integrations/braintree';
+import userEvent from '@testing-library/user-event';
 import { EventEmitter } from 'events';
 import { Formik } from 'formik';
 import { noop } from 'lodash';
@@ -12,18 +13,25 @@ import {
     PaymentFormContext,
     type PaymentFormService,
 } from '@bigcommerce/checkout/contexts';
+import { reloadLocation } from '@bigcommerce/checkout/dom-utils';
 import { InstrumentDeclinedError } from '@bigcommerce/checkout/error-handling-utils';
 import { createLocaleContext } from '@bigcommerce/checkout/locale';
 import {
     getBraintreePaypalPaymentMethod,
     getCart,
+    getCheckout,
     getCustomer,
     getPaymentFormServiceMock,
     getStoreConfig,
 } from '@bigcommerce/checkout/test-mocks';
-import { render } from '@bigcommerce/checkout/test-utils';
+import { render, screen } from '@bigcommerce/checkout/test-utils';
 
 import BraintreePaypalPaymentMethod from './BraintreePaypalPaymentMethod';
+
+jest.mock('@bigcommerce/checkout/dom-utils', () => ({
+    ...jest.requireActual<Record<string, unknown>>('@bigcommerce/checkout/dom-utils'),
+    reloadLocation: jest.fn(),
+}));
 
 describe('BraintreePaypalPaymentMethod', () => {
     let eventEmitter: EventEmitter;
@@ -280,5 +288,64 @@ describe('BraintreePaypalPaymentMethod', () => {
 
         expect(defaultProps.paymentForm.setSubmitted).toHaveBeenCalledWith(true);
         expect(defaultProps.paymentForm.submitForm).toHaveBeenCalled();
+    });
+
+    describe('sign out of PayPal wallet', () => {
+        const checkoutWithPaypalPayment = {
+            ...getCheckout(),
+            payments: [{ providerId: 'braintreepaypal', providerType: 'paymentProviderRedirect' }],
+        };
+
+        const mockCheckout = (checkout: ReturnType<typeof getCheckout>) => {
+            const state = checkoutService.getState();
+
+            jest.spyOn(checkoutService, 'getState').mockReturnValue({
+                ...state,
+                data: { ...state.data, getCheckout: () => checkout },
+            });
+        };
+
+        afterEach(() => {
+            jest.mocked(checkoutService.getState).mockRestore();
+            jest.mocked(reloadLocation).mockClear();
+        });
+
+        it('does not show sign out link when PayPal is not used as a wallet', () => {
+            mockCheckout(getCheckout());
+
+            render(<BraintreePaypalPaymentMethodTest />);
+
+            expect(screen.queryByText(/Sign out of/)).not.toBeInTheDocument();
+        });
+
+        it('signs out of PayPal wallet and reloads the page', async () => {
+            mockCheckout(checkoutWithPaypalPayment as ReturnType<typeof getCheckout>);
+
+            const signOutCustomer = jest
+                .spyOn(checkoutService, 'signOutCustomer')
+                .mockResolvedValue(checkoutState);
+
+            render(<BraintreePaypalPaymentMethodTest />);
+
+            await userEvent.click(screen.getByText(/Sign out of/));
+
+            expect(signOutCustomer).toHaveBeenCalledWith({ methodId: 'braintreepaypal' });
+            expect(reloadLocation).toHaveBeenCalled();
+        });
+
+        it('reports the error and does not reload when sign out fails', async () => {
+            mockCheckout(checkoutWithPaypalPayment as ReturnType<typeof getCheckout>);
+
+            const error = new Error('sign out failed');
+
+            jest.spyOn(checkoutService, 'signOutCustomer').mockRejectedValue(error);
+
+            render(<BraintreePaypalPaymentMethodTest />);
+
+            await userEvent.click(screen.getByText(/Sign out of/));
+
+            expect(defaultProps.onUnhandledError).toHaveBeenCalledWith(error);
+            expect(reloadLocation).not.toHaveBeenCalled();
+        });
     });
 });
