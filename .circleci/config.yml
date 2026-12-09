@@ -211,7 +211,7 @@ jobs:
       - ci/pre-setup
       - run:
           name: "Install Sentry cli"
-          command: curl -sL https://sentry.io/get-cli/ | bash
+          command: curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3 bash
       - attach_workspace:
           at: /tmp
       - run:
