@@ -16,6 +16,9 @@ import './BigCommercePaymentsShopperCurrency.scss';
 
 // Reload the rate a minute before PayPal's quote expires
 const RATE_REFRESH_LEAD_TIME_MS = 60 * 1000;
+// A quote that is already about to expire (or a fast shopper clock) waits this long, so the
+// refresh never runs back to back
+const RATE_REFRESH_MIN_DELAY_MS = 30 * 1000;
 
 /**
  * PoC for BCP adaptive pricing (PAYPAL-7373): the choice between paying in the shopper's
@@ -27,24 +30,42 @@ const BigCommercePaymentsShopperCurrency: FunctionComponent<{ method: PaymentMet
 }) => {
     const { checkoutService, checkoutState } = useCheckout();
     const [isLoading, setIsLoading] = useState(false);
+    const [hasError, setHasError] = useState(false);
     const isPreselectedRef = useRef(false);
+    const isChoosingRef = useRef(false);
+    const refreshedExpiryTimeRef = useRef<string>();
 
-    const offer = getShopperCurrencyOffer(method);
     const cart = checkoutState.data.getCart();
     const checkout = checkoutState.data.getCheckout();
     const cartCurrency = cart?.currency.code;
+    const shopperCurrencyOffer = getShopperCurrencyOffer(method);
+    // There is nothing to choose when the offer is in the cart's own currency
+    const offer =
+        shopperCurrencyOffer && shopperCurrencyOffer.currency !== cartCurrency
+            ? shopperCurrencyOffer
+            : undefined;
 
     // The choice is kept for the cart: the checkout loads the payment methods with it once,
     // and BigPay charges the cart's PayPal order in the chosen currency.
     const choose = useCallback(
         async (currency: string, fxId?: string) => {
+            // One reload at a time: the payment methods it loads carry the latest offer
+            if (isChoosingRef.current) {
+                return;
+            }
+
+            isChoosingRef.current = true;
             setIsLoading(true);
+            setHasError(false);
 
             try {
                 await checkoutService.loadPaymentMethods({
                     params: { presentmentCurrency: currency, ...(fxId ? { fxId } : {}) },
                 });
+            } catch {
+                setHasError(true);
             } finally {
+                isChoosingRef.current = false;
                 setIsLoading(false);
             }
         },
@@ -61,9 +82,9 @@ const BigCommercePaymentsShopperCurrency: FunctionComponent<{ method: PaymentMet
         void choose(offer.currency, offer.fxId);
     }, [offer, choose]);
 
-    // PayPal refreshes rates daily: get the new rate before the quote expires.
+    // PayPal refreshes rates daily: get the new rate before the quote expires, once per quote.
     useEffect(() => {
-        if (!offer || !cartCurrency) {
+        if (!offer || !cartCurrency || refreshedExpiryTimeRef.current === offer.expiryTime) {
             return;
         }
 
@@ -75,9 +96,10 @@ const BigCommercePaymentsShopperCurrency: FunctionComponent<{ method: PaymentMet
 
         const timer = setTimeout(
             () => {
+                refreshedExpiryTimeRef.current = offer.expiryTime;
                 void choose(offer.isSelected ? offer.currency : cartCurrency);
             },
-            Math.max(delay, 0),
+            Math.max(delay, RATE_REFRESH_MIN_DELAY_MS),
         );
 
         return () => clearTimeout(timer);
@@ -136,6 +158,15 @@ const BigCommercePaymentsShopperCurrency: FunctionComponent<{ method: PaymentMet
                     PayPal&apos;s conversion fee.
                 </p>
                 <p>Based on your address in {getCountryName(offer.countryCode)}.</p>
+                {hasError && (
+                    <p
+                        className="bcp-shopper-currency-error"
+                        data-test="bcp-shopper-currency-error"
+                        role="alert"
+                    >
+                        We couldn&apos;t update the currency. Please try again.
+                    </p>
+                )}
                 {isShopperCurrencySelected && (
                     <p className="bcp-shopper-currency-other-methods">
                         More payment options are available when you pay in {cartCurrency}.{' '}

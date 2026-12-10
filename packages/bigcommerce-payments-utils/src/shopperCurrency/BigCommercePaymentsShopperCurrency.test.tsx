@@ -1,9 +1,10 @@
 import { createCheckoutService, type PaymentMethod } from '@bigcommerce/checkout-sdk';
+import { noop } from 'lodash';
 import React from 'react';
 
 import { CheckoutProvider } from '@bigcommerce/checkout/contexts';
 import { getCart, getCheckout, getPaymentMethod } from '@bigcommerce/checkout/test-mocks';
-import { render, screen } from '@bigcommerce/checkout/test-utils';
+import { act, render, screen } from '@bigcommerce/checkout/test-utils';
 
 import BigCommercePaymentsShopperCurrency from './BigCommercePaymentsShopperCurrency';
 import { type ShopperCurrencyOffer } from './shopperCurrency';
@@ -110,5 +111,130 @@ describe('BigCommercePaymentsShopperCurrency', () => {
         const { container } = renderSection({ ...getPaymentMethod(), initializationData: {} });
 
         expect(container).toBeEmptyDOMElement();
+    });
+
+    it('renders nothing and does not preselect when the offer is in the cart currency', () => {
+        const { container } = renderSection(
+            getMethod({ currency: 'USD', isSelected: false, hasShopperChoice: false }),
+        );
+
+        expect(container).toBeEmptyDOMElement();
+        expect(checkoutService.loadPaymentMethods).not.toHaveBeenCalled();
+    });
+
+    it('tells the shopper when the currency could not be updated', async () => {
+        jest.spyOn(checkoutService, 'loadPaymentMethods').mockRejectedValue(new Error('failed'));
+
+        renderSection(getMethod());
+
+        screen.getByTestId('bcp-shopper-currency-option-USD').click();
+
+        expect(await screen.findByTestId('bcp-shopper-currency-error')).toBeInTheDocument();
+        expect(screen.getByTestId('bcp-shopper-currency-option-USD')).toBeEnabled();
+    });
+
+    it('clears the error once the currency is updated', async () => {
+        jest.spyOn(checkoutService, 'loadPaymentMethods')
+            .mockRejectedValueOnce(new Error('failed'))
+            .mockResolvedValueOnce(checkoutState);
+
+        renderSection(getMethod());
+
+        screen.getByTestId('bcp-shopper-currency-option-USD').click();
+        await screen.findByTestId('bcp-shopper-currency-error');
+
+        screen.getByTestId('bcp-shopper-currency-option-USD').click();
+
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(screen.queryByTestId('bcp-shopper-currency-error')).not.toBeInTheDocument();
+    });
+
+    describe('rate refresh', () => {
+        const expiringIn = (ms: number) => new Date(Date.now() + ms).toISOString();
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        it('reloads the rate a minute before the quote expires', () => {
+            renderSection(getMethod({ expiryTime: expiringIn(5 * 60 * 1000) }));
+
+            act(() => {
+                jest.advanceTimersByTime(4 * 60 * 1000 - 1);
+            });
+
+            expect(checkoutService.loadPaymentMethods).not.toHaveBeenCalled();
+
+            act(() => {
+                jest.advanceTimersByTime(1);
+            });
+
+            expect(checkoutService.loadPaymentMethods).toHaveBeenCalledWith({
+                params: { presentmentCurrency: 'PLN' },
+            });
+        });
+
+        it('waits before reloading a quote that is already about to expire', () => {
+            renderSection(getMethod({ expiryTime: expiringIn(-60 * 1000) }));
+
+            act(() => {
+                jest.advanceTimersByTime(29 * 1000);
+            });
+
+            expect(checkoutService.loadPaymentMethods).not.toHaveBeenCalled();
+
+            act(() => {
+                jest.advanceTimersByTime(1000);
+            });
+
+            expect(checkoutService.loadPaymentMethods).toHaveBeenCalledTimes(1);
+        });
+
+        it('reloads each quote only once', () => {
+            const expiryTime = expiringIn(-60 * 1000);
+            const { rerender } = renderSection(getMethod({ expiryTime }));
+
+            act(() => {
+                jest.advanceTimersByTime(30 * 1000);
+            });
+
+            // The reload returns the same quote
+            rerender(
+                <CheckoutProvider checkoutService={checkoutService}>
+                    <BigCommercePaymentsShopperCurrency method={getMethod({ expiryTime })} />
+                </CheckoutProvider>,
+            );
+
+            act(() => {
+                jest.advanceTimersByTime(10 * 60 * 1000);
+            });
+
+            expect(checkoutService.loadPaymentMethods).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not reload while another reload is in progress', () => {
+            jest.spyOn(checkoutService, 'loadPaymentMethods').mockReturnValue(new Promise(noop));
+
+            renderSection(
+                getMethod({
+                    expiryTime: expiringIn(-60 * 1000),
+                    isSelected: false,
+                    hasShopperChoice: false,
+                }),
+            );
+
+            act(() => {
+                jest.advanceTimersByTime(30 * 1000);
+            });
+
+            expect(checkoutService.loadPaymentMethods).toHaveBeenCalledTimes(1);
+        });
     });
 });
