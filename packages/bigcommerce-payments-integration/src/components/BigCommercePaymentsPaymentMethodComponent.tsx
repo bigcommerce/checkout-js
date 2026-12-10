@@ -188,7 +188,7 @@ const BigCommercePaymentsPaymentMethodComponent: FunctionComponent<
         }
     };
 
-    // PAYPAL-7373: the PayPal SDK is loaded in the currency the shopper pays in, so a currency
+    // The PayPal SDK is loaded in the currency the shopper pays in, so a currency
     // choice made after the buttons rendered re-initializes them in that currency
     const offer = getShopperCurrencyOffer(method);
     const shopperCurrency = offer?.isSelected ? offer.currency : undefined;
@@ -197,6 +197,11 @@ const BigCommercePaymentsPaymentMethodComponent: FunctionComponent<
         void initializePayment();
 
         return () => {
+            // Deinitialization closes the button, so the next initialization has to render it again
+            hasPayPalButton.current = false;
+            renderButtonRef.current = null;
+            buttonActionsRef.current = null;
+
             void deinitializePayment();
         };
     }, [shopperCurrency]);
