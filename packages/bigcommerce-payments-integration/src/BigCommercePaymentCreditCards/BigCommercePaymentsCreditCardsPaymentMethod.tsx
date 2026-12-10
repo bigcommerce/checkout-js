@@ -36,7 +36,7 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
     const { cardCode, showCardHolderName, isHostedFormEnabled, requireCustomerCode } =
         method.config;
 
-    // PAYPAL-7373: the card fields are loaded in the currency the shopper pays in, so a currency
+    // The card fields are loaded in the currency the shopper pays in, so a currency
     // choice made after they rendered re-initializes them in that currency
     const offer = getShopperCurrencyOffer(method);
     const shopperCurrencyKey = offer?.isSelected ? offer.currency : 'cart-currency';
