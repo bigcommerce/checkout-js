@@ -21,8 +21,8 @@ const RATE_REFRESH_LEAD_TIME_MS = 60 * 1000;
 const RATE_REFRESH_MIN_DELAY_MS = 30 * 1000;
 
 /**
- * PoC for BCP adaptive pricing (PAYPAL-7373): the choice between paying in the shopper's
- * currency at PayPal's FX rate and paying in the store currency, above the payment methods.
+ * The choice between paying in the shopper's currency at PayPal's FX rate and paying in the
+ * store currency, above the payment methods.
  * Shopper-facing text is a placeholder until Legal confirms the disclosure (LEG-23418).
  */
 const BigCommercePaymentsShopperCurrency: FunctionComponent<{ method: PaymentMethod }> = ({
