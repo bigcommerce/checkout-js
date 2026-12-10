@@ -36,8 +36,20 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
     const { cardCode, showCardHolderName, isHostedFormEnabled, requireCustomerCode } =
         method.config;
 
+    // PAYPAL-7373: the card fields are loaded in the currency the shopper pays in, so a currency
+    // choice made after they rendered re-initializes them in that currency
+    const offer = getShopperCurrencyOffer(method);
+    const shopperCurrencyKey = offer?.isSelected ? offer.currency : 'cart-currency';
+
     const [focusedFieldType, setFocusedFieldType] = useState<string>();
     const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [loadedCurrencyKey, setLoadedCurrencyKey] = useState(shopperCurrencyKey);
+
+    // The card fields remount in the new currency, so show the overlay until they load again
+    if (loadedCurrencyKey !== shopperCurrencyKey) {
+        setLoadedCurrencyKey(shopperCurrencyKey);
+        setIsLoading(true);
+    }
 
     const { setFieldTouched, setFieldValue, setSubmitted, submitForm } = paymentForm;
     const isInstrumentCardCodeRequiredProp = isInstrumentCardCodeRequiredSelector(checkoutState);
@@ -268,11 +280,6 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
 
     // Info: isHostedFormEnabled is an option in store config which responsible for switching BigCommercePayments Credit Card form
     // rendering between Hosted Form and default BC fields (non-hosted)
-    // PAYPAL-7373: the card fields are loaded in the currency the shopper pays in, so a currency
-    // choice made after they rendered re-initializes them in that currency
-    const offer = getShopperCurrencyOffer(method);
-    const shopperCurrencyKey = offer?.isSelected ? offer.currency : 'cart-currency';
-
     return isHostedFormEnabled ? (
         <LoadingOverlay isLoading={isLoading}>
             <CreditCardPaymentMethodComponent
