@@ -1,4 +1,5 @@
-[id*="facilypay_"][id$="-component-field"] .adyen-checkout-form-instruction {
+[id*="facilypay_"][id$="-component-field"] .adyen-checkout-form-instruction,
+#adyen-atome-component-field .adyen-checkout-form-instruction {
     display: none;
 }
 
