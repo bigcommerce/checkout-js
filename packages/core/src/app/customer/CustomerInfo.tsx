@@ -3,6 +3,7 @@ import {
     type CustomerRequestOptions,
     type CustomError,
 } from '@bigcommerce/checkout-sdk';
+import { createBraintreePaypalCustomerStrategy } from '@bigcommerce/checkout-sdk/integrations/braintree';
 import { noop } from 'lodash';
 import React, { type FunctionComponent } from 'react';
 
@@ -57,7 +58,9 @@ const CustomerInfo: FunctionComponent<CustomerInfoProps & WithCheckoutCustomerIn
             }
 
             if (isSupportedSignoutMethod(methodId)) {
-                await signOut({ methodId });
+                const signOutOptions = { methodId, integrations: [createBraintreePaypalCustomerStrategy] };
+
+                await signOut(signOutOptions);
                 onSignOut({ isCartEmpty: false });
                 window.location.reload();
             } else {

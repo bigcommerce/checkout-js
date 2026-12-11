@@ -1,9 +1,17 @@
 import { type PaymentInitializeOptions } from '@bigcommerce/checkout-sdk';
 import { createBraintreePaypalPaymentStrategy } from '@bigcommerce/checkout-sdk/integrations/braintree';
+import {
+    createBraintreePaypalCustomerStrategy,
+    createBraintreePaypalPaymentStrategy,
+} from '@bigcommerce/checkout-sdk/integrations/braintree';
+import { some } from 'lodash';
 import React, { type FunctionComponent, useCallback, useEffect, useRef } from 'react';
 
+import { useCheckout } from '@bigcommerce/checkout/contexts';
+import { reloadLocation } from '@bigcommerce/checkout/dom-utils';
 import { InstrumentDeclinedError } from '@bigcommerce/checkout/error-handling-utils';
 import { HostedPaymentComponent } from '@bigcommerce/checkout/hosted-payment-integration';
+import { SignOutLink } from '@bigcommerce/checkout/instrument-utils';
 import {
     type PaymentMethodProps,
     type PaymentMethodResolveId,
@@ -20,6 +28,33 @@ const BraintreePaypalPaymentMethod: FunctionComponent<PaymentMethodProps> = ({
     ...rest
 }) => {
     const buttonActionsRef = useRef<ButtonActions | null>(null);
+    const {
+        selectedState: { checkout },
+    } = useCheckout(({ data }) => ({
+        checkout: data.getCheckout(),
+    }));
+
+    // The shopper has already signed in with the PayPal wallet button (cart, customer or
+    // payment step button) and the account is stored in the checkout session.
+    const isSignedInWithPaypalWallet =
+        rest.method.id === 'braintreepaypal' &&
+        some(checkout?.payments, { providerId: rest.method.id });
+
+    const handleSignOut = async () => {
+        try {
+            const signOutOptions = {
+                methodId: rest.method.id,
+                integrations: [createBraintreePaypalCustomerStrategy],
+            };
+
+            await checkoutService.signOutCustomer(signOutOptions);
+            reloadLocation();
+        } catch (error) {
+            if (error instanceof Error) {
+                rest.onUnhandledError?.(error);
+            }
+        }
+    };
     const termsValue = rest.paymentForm.getFieldValue('terms');
 
     const validateForm = async () => {
@@ -99,12 +134,18 @@ const BraintreePaypalPaymentMethod: FunctionComponent<PaymentMethodProps> = ({
     );
 
     return (
-        <HostedPaymentComponent
-            {...rest}
-            checkoutService={checkoutService}
-            deinitializePayment={checkoutService.deinitializePayment}
-            initializePayment={initializeBraintreePaypalPaymentMethod}
-        />
+        <>
+            <HostedPaymentComponent
+                {...rest}
+                checkoutService={checkoutService}
+                deinitializePayment={checkoutService.deinitializePayment}
+                initializePayment={initializeBraintreePaypalPaymentMethod}
+            />
+
+            {isSignedInWithPaypalWallet && (
+                <SignOutLink method={rest.method} onSignOut={handleSignOut} />
+            )}
+        </>
     );
 };
 
