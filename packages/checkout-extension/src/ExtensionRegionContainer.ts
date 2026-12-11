@@ -5,6 +5,7 @@ export enum ExtensionRegionContainer {
     ShippingShippingAddressFormAfter = 'extension-region-shipping-shippingaddressform-after',
     ShippingSelectedShippingMethod = 'extension-region-shipping-selectedshippingmethod',
     PaymentPaymentMethodListBefore = 'extension-region-payment-paymentmethodlist-before',
+    PaymentPaymentMethodListAfter = 'extension-region-payment-paymentmethodlist-after',
     SummaryAfter = 'extension-region-summary-after',
     SummaryLastItemAfter = 'extension-region-summary-lastitem-after',
 }
@@ -19,6 +20,8 @@ export const extensionRegionToContainerMap: Record<ExtensionRegion, ExtensionReg
             ExtensionRegionContainer.ShippingSelectedShippingMethod,
         [ExtensionRegion.PaymentPaymentMethodListBefore]:
             ExtensionRegionContainer.PaymentPaymentMethodListBefore,
+        [ExtensionRegion.PaymentPaymentMethodListAfter]:
+            ExtensionRegionContainer.PaymentPaymentMethodListAfter,
         [ExtensionRegion.SummaryAfter]: ExtensionRegionContainer.SummaryAfter,
         [ExtensionRegion.SummaryLastItemAfter]: ExtensionRegionContainer.SummaryLastItemAfter,
         [ExtensionRegion.GlobalWebWorker]: '',

@@ -414,6 +414,8 @@ const PaymentMethodListFieldset: FunctionComponent<PaymentMethodListFieldsetProp
                 onSelect={handlePaymentMethodSelect}
                 onUnhandledError={onUnhandledError}
             />
+
+            <Extension region={ExtensionRegion.PaymentPaymentMethodListAfter} />
         </Fieldset>
     );
 };
