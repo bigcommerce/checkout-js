@@ -1,19 +1,41 @@
+import { type FormField } from '@bigcommerce/checkout-sdk';
 import { createBigCommercePaymentsInvoicesPaymentStrategy } from '@bigcommerce/checkout-sdk/integrations/bigcommerce-payments';
-import { type FunctionComponent, useEffect } from 'react';
+import React, { type FunctionComponent, useCallback, useEffect, useRef } from 'react';
 
 import {
     type PaymentMethodProps,
     type PaymentMethodResolveId,
     toResolvableComponent,
 } from '@bigcommerce/checkout/payment-integration-api';
+import { DynamicFormField, DynamicFormFieldType, FormContext } from '@bigcommerce/checkout/ui';
+
+const PO_NUMBER_MAX_LENGTH = 120;
+const PO_NUMBER_FIELD_ID = 'invoicesPoNumber';
+
+const poNumberField: FormField = {
+    name: PO_NUMBER_FIELD_ID,
+    custom: false,
+    id: PO_NUMBER_FIELD_ID,
+    label: 'payment.invoice_po_number_label',
+    required: false,
+    fieldType: DynamicFormFieldType.TEXT,
+    maxLength: PO_NUMBER_MAX_LENGTH,
+};
 
 const BigCommercePaymentsInvoicesPaymentMethod: FunctionComponent<PaymentMethodProps> = ({
     method,
     checkoutService,
     checkoutState,
     onUnhandledError,
+    paymentForm,
+    language,
 }) => {
     const isPaymentDataRequired = checkoutState.data.isPaymentDataRequired();
+    const isPoNumberEnabled = method.initializationData?.isPoNumberEnabled === true;
+    const formPoNumber = paymentForm.getFieldValue<string>(PO_NUMBER_FIELD_ID);
+    const poNumber = useRef('');
+
+    poNumber.current = typeof formPoNumber === 'string' ? formPoNumber : '';
 
     useEffect(() => {
         if (!isPaymentDataRequired) {
@@ -26,6 +48,11 @@ const BigCommercePaymentsInvoicesPaymentMethod: FunctionComponent<PaymentMethodP
                     gatewayId: method.gateway,
                     methodId: method.id,
                     integrations: [createBigCommercePaymentsInvoicesPaymentStrategy],
+                    ...(isPoNumberEnabled && {
+                        bigcommerce_payments_invoices: {
+                            getPoNumber: () => poNumber.current,
+                        },
+                    }),
                 });
             } catch (error) {
                 if (error instanceof Error) {
@@ -52,9 +79,44 @@ const BigCommercePaymentsInvoicesPaymentMethod: FunctionComponent<PaymentMethodP
 
             void deinitializePayment();
         };
-    }, [checkoutService, method.gateway, method.id, onUnhandledError, isPaymentDataRequired]);
+    }, [
+        checkoutService,
+        method.gateway,
+        method.id,
+        onUnhandledError,
+        isPaymentDataRequired,
+        isPoNumberEnabled,
+    ]);
 
-    return null;
+    const handleChange = useCallback(
+        (value: string) => {
+            poNumber.current = value;
+            paymentForm.setFieldValue(PO_NUMBER_FIELD_ID, value);
+        },
+        [paymentForm],
+    );
+
+    if (!isPaymentDataRequired || !isPoNumberEnabled) {
+        return null;
+    }
+
+    return (
+        <div style={{ marginBottom: '20px' }}>
+            <FormContext.Provider
+                value={{
+                    isSubmitted: paymentForm.isSubmitted(),
+                    setSubmitted: paymentForm.setSubmitted,
+                }}
+            >
+                <DynamicFormField
+                    extraClass={`dynamic-form-field--${PO_NUMBER_FIELD_ID}`}
+                    field={poNumberField}
+                    label={language.translate(poNumberField.label)}
+                    onChange={handleChange}
+                />
+            </FormContext.Provider>
+        </div>
+    );
 };
 
 export default toResolvableComponent<PaymentMethodProps, PaymentMethodResolveId>(
