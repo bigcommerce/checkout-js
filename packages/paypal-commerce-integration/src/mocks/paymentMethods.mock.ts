@@ -41,8 +41,6 @@ export function getPayPalCommerceMethod(): PaymentMethod {
             isVenmoEnabled: true,
             merchantId: 'XdasdQWe1123',
             orderId: undefined,
-            shouldRenderFields: true,
-            showOnlyOnMobileDevices: false,
         },
         initializationStrategy: {
             type: 'not_applicable',
@@ -150,8 +148,6 @@ export function getPaypalCommerceRatePayMethodMock() {
             isVenmoEnabled: true,
             merchantId: 'XdasdQWe1123',
             orderId: undefined,
-            shouldRenderFields: true,
-            showOnlyOnMobileDevices: false,
         },
         initializationStrategy: {
             type: 'not_applicable',
