@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.939.0](https://github.com/bigcommerce/checkout-js/compare/v1.938.4...v1.939.0) (2026-12-14)
+
+
+### Features
+
+* **payment:** PAYPAL-7577 Add PO number field to BigCommerce Payments Invoices ([#3501](https://github.com/bigcommerce/checkout-js/issues/3501)) ([e5b6494](https://github.com/bigcommerce/checkout-js/commit/e5b64947792e005d0c6ea2df791b5246de3a6d23))
+
 ### [1.938.4](https://github.com/bigcommerce/checkout-js/compare/v1.938.3...v1.938.4) (2026-12-14)
 
 ### [1.938.3](https://github.com/bigcommerce/checkout-js/compare/v1.938.2...v1.938.3) (2026-12-11)
