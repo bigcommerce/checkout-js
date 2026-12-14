@@ -1,6 +1,10 @@
-import { createCheckoutService, createLanguageService } from '@bigcommerce/checkout-sdk';
+import {
+    createCheckoutService,
+    createLanguageService,
+    type PaymentInitializeOptions,
+} from '@bigcommerce/checkout-sdk';
 import { createBigCommercePaymentsInvoicesPaymentStrategy } from '@bigcommerce/checkout-sdk/integrations/bigcommerce-payments';
-import { Formik } from 'formik';
+import { Formik, getIn } from 'formik';
 import React from 'react';
 
 import { type PaymentMethodProps } from '@bigcommerce/checkout/payment-integration-api';
@@ -11,12 +15,6 @@ import { getBigCommercePaymentsInvoicesMethod } from '../mocks/paymentMethods.mo
 
 import BigCommercePaymentsInvoicesPaymentMethod from './BigCommercePaymentsInvoicesPaymentMethod';
 
-interface InvoicesInitializeOptions {
-    bigcommerce_payments_invoices?: {
-        getPoNumber?: () => string | undefined;
-    };
-}
-
 describe('BigCommercePaymentsInvoicesPaymentMethod', () => {
     let checkoutService: ReturnType<typeof createCheckoutService>;
     let paymentForm: ReturnType<typeof getPaymentFormServiceMock>;
@@ -26,6 +24,21 @@ describe('BigCommercePaymentsInvoicesPaymentMethod', () => {
         render(
             <Formik initialValues={{ invoicesPoNumber: '' }} onSubmit={jest.fn()}>
                 <BigCommercePaymentsInvoicesPaymentMethod {...props} />
+            </Formik>,
+        );
+
+    const renderWithFormikValues = (props: PaymentMethodProps) =>
+        render(
+            <Formik initialValues={{ invoicesPoNumber: '' }} onSubmit={jest.fn()}>
+                {({ values }) => (
+                    <BigCommercePaymentsInvoicesPaymentMethod
+                        {...props}
+                        paymentForm={{
+                            ...props.paymentForm,
+                            getFieldValue: (key: string) => getIn(values, key),
+                        }}
+                    />
+                )}
             </Formik>,
         );
 
@@ -44,7 +57,7 @@ describe('BigCommercePaymentsInvoicesPaymentMethod', () => {
         };
     };
 
-    const getInitializeOptions = (): InvoicesInitializeOptions => {
+    const getInitializeOptions = (): PaymentInitializeOptions => {
         const [[options]] = jest.mocked(checkoutService.initializePayment).mock.calls;
 
         return options;
@@ -177,7 +190,7 @@ describe('BigCommercePaymentsInvoicesPaymentMethod', () => {
         });
 
         it('passes PO number getter that returns the entered value', () => {
-            renderComponent(getPoNumberEnabledProps());
+            renderWithFormikValues(getPoNumberEnabledProps());
 
             fireEvent.change(screen.getByRole('textbox'), { target: { value: 'PO-123' } });
 

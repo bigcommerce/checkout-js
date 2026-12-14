@@ -35,7 +35,9 @@ const BigCommercePaymentsInvoicesPaymentMethod: FunctionComponent<PaymentMethodP
     const formPoNumber = paymentForm.getFieldValue<string>(PO_NUMBER_FIELD_ID);
     const poNumber = useRef('');
 
-    poNumber.current = typeof formPoNumber === 'string' ? formPoNumber : '';
+    useEffect(() => {
+        poNumber.current = typeof formPoNumber === 'string' ? formPoNumber : '';
+    }, [formPoNumber]);
 
     useEffect(() => {
         if (!isPaymentDataRequired) {
@@ -90,7 +92,6 @@ const BigCommercePaymentsInvoicesPaymentMethod: FunctionComponent<PaymentMethodP
 
     const handleChange = useCallback(
         (value: string) => {
-            poNumber.current = value;
             paymentForm.setFieldValue(PO_NUMBER_FIELD_ID, value);
         },
         [paymentForm],
