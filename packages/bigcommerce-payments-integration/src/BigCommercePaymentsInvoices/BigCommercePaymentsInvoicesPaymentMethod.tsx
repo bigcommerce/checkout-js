@@ -11,12 +11,14 @@ import { DynamicFormField, DynamicFormFieldType, FormContext } from '@bigcommerc
 
 const PO_NUMBER_MAX_LENGTH = 120;
 const PO_NUMBER_FIELD_ID = 'invoicesPoNumber';
+// TODO: PAYPAL-7645 move the label to translations (packages/locale/src/translations/en.json)
+const PO_NUMBER_LABEL = 'PO number';
 
 const poNumberField: FormField = {
     name: PO_NUMBER_FIELD_ID,
     custom: false,
     id: PO_NUMBER_FIELD_ID,
-    label: 'payment.invoice_po_number_label',
+    label: PO_NUMBER_LABEL,
     required: false,
     fieldType: DynamicFormFieldType.TEXT,
     maxLength: PO_NUMBER_MAX_LENGTH,
@@ -28,7 +30,6 @@ const BigCommercePaymentsInvoicesPaymentMethod: FunctionComponent<PaymentMethodP
     checkoutState,
     onUnhandledError,
     paymentForm,
-    language,
 }) => {
     const isPaymentDataRequired = checkoutState.data.isPaymentDataRequired();
     const isPoNumberEnabled = method.initializationData?.isPoNumberEnabled === true;
@@ -112,7 +113,7 @@ const BigCommercePaymentsInvoicesPaymentMethod: FunctionComponent<PaymentMethodP
                 <DynamicFormField
                     extraClass={`dynamic-form-field--${PO_NUMBER_FIELD_ID}`}
                     field={poNumberField}
-                    label={language.translate(poNumberField.label)}
+                    label={PO_NUMBER_LABEL}
                     onChange={handleChange}
                 />
             </FormContext.Provider>
