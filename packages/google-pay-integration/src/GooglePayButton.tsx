@@ -62,6 +62,7 @@ const GooglePayButton: FunctionComponent<CheckoutButtonProps> = (props) => {
 
     const additionalInitializationOptions = {
         onPaymentAuthorize: navigateToOrderConfirmation,
+        loadingContainerId: 'checkout-app',
     };
 
     return (
