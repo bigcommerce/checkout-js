@@ -1,7 +1,13 @@
 import { type CardInstrument, type LegacyHostedFormOptions } from '@bigcommerce/checkout-sdk';
 import { createBigCommercePaymentsCreditCardsPaymentStrategy } from '@bigcommerce/checkout-sdk/integrations/bigcommerce-payments';
 import { compact, forIn } from 'lodash';
-import React, { type FunctionComponent, type ReactNode, useCallback, useState } from 'react';
+import React, {
+    type FunctionComponent,
+    type ReactNode,
+    useCallback,
+    useRef,
+    useState,
+} from 'react';
 
 import { getShopperCurrencyOffer } from '@bigcommerce/checkout/bigcommerce-payments-utils';
 import {
@@ -44,6 +50,9 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
     const [focusedFieldType, setFocusedFieldType] = useState<string>();
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [loadedCurrencyKey, setLoadedCurrencyKey] = useState(shopperCurrencyKey);
+    // Loads run one after another, so a load started before the currency changed finishes
+    // before the next one starts: only the latest load may hide the overlay
+    const latestLoadIdRef = useRef(0);
 
     // The card fields remount in the new currency, so show the overlay until they load again
     if (loadedCurrencyKey !== shopperCurrencyKey) {
@@ -264,6 +273,10 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
     const initializeBigCommercePaymentsCreditCardPayment: CreditCardPaymentMethodProps['initializePayment'] =
         useCallback(
             async (options, selectedInstrument) => {
+                latestLoadIdRef.current += 1;
+
+                const loadId = latestLoadIdRef.current;
+
                 return initializePayment({
                     ...options,
                     integrations: [createBigCommercePaymentsCreditCardsPaymentStrategy],
@@ -271,7 +284,11 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
                         form: isHostedFormEnabled
                             ? await getHostedFormOptions(selectedInstrument)
                             : undefined,
-                        onLoadComplete: () => setIsLoading(false),
+                        onLoadComplete: () => {
+                            if (loadId === latestLoadIdRef.current) {
+                                setIsLoading(false);
+                            }
+                        },
                     },
                 });
             },

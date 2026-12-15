@@ -533,5 +533,23 @@ describe('BigCommercePaymentsCreditCardPaymentMethod', () => {
             completeLoad(1);
             expect(getOverlays()).toHaveLength(0);
         });
+
+        it('keeps the loading overlay when a load started before the currency change completes', async () => {
+            const props = { ...defaultProps, method: getMethodWithOffer(false) };
+            const { rerender } = render(<PaymentMethodTest {...props} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1));
+
+            // The currency changes while the first load is still running
+            rerender(<PaymentMethodTest {...props} method={getMethodWithOffer(true)} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2));
+
+            completeLoad(0);
+            expect(getOverlays()).toHaveLength(1);
+
+            completeLoad(1);
+            expect(getOverlays()).toHaveLength(0);
+        });
     });
 });
