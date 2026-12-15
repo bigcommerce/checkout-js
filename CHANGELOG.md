@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.940.2](https://github.com/bigcommerce/checkout-js/compare/v1.940.1...v1.940.2) (2026-12-15)
+
+### [1.940.1](https://github.com/bigcommerce/checkout-js/compare/v1.940.0...v1.940.1) (2026-12-15)
+
+## [1.940.0](https://github.com/bigcommerce/checkout-js/compare/v1.939.1...v1.940.0) (2026-12-15)
+
+
+### Features
+
+* **payment:** PAYPAL-5439 handle ApplePay merchant auth error ([2dfa1df](https://github.com/bigcommerce/checkout-js/commit/2dfa1df62f89a3d8cffa852b0e4a0e6215addf8f))
+* **payment:** PAYPAL-5439 handle ApplePay merchant auth error ([fcd6c3a](https://github.com/bigcommerce/checkout-js/commit/fcd6c3a20a4a24b0af958b2df96094bb0b0df25b))
+
+### [1.939.1](https://github.com/bigcommerce/checkout-js/compare/v1.939.0...v1.939.1) (2026-12-15)
+
+## [1.939.0](https://github.com/bigcommerce/checkout-js/compare/v1.938.4...v1.939.0) (2026-12-14)
+
+
+### Features
+
+* **payment:** PAYPAL-7577 Add PO number field to BigCommerce Payments Invoices ([#3501](https://github.com/bigcommerce/checkout-js/issues/3501)) ([e5b6494](https://github.com/bigcommerce/checkout-js/commit/e5b64947792e005d0c6ea2df791b5246de3a6d23))
+
+### [1.938.4](https://github.com/bigcommerce/checkout-js/compare/v1.938.3...v1.938.4) (2026-12-14)
+
 ### [1.938.3](https://github.com/bigcommerce/checkout-js/compare/v1.938.2...v1.938.3) (2026-12-11)
 
 ### [1.938.2](https://github.com/bigcommerce/checkout-js/compare/v1.938.1...v1.938.2) (2026-12-11)
