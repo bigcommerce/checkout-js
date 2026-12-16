@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.941.0](https://github.com/bigcommerce/checkout-js/compare/v1.940.2...v1.941.0) (2026-12-16)
+
+
+### Features
+
+* **payment:** PAYPAL-7528 Adds the permission to adit Billing Address and block user to get through Billing Address to Payment Step when required fields are empty ([a512e50](https://github.com/bigcommerce/checkout-js/commit/a512e50a8ac662dc6d6d3c20f11c7075a604b5b2))
+
 ### [1.940.2](https://github.com/bigcommerce/checkout-js/compare/v1.940.1...v1.940.2) (2026-12-15)
 
 ### [1.940.1](https://github.com/bigcommerce/checkout-js/compare/v1.940.0...v1.940.1) (2026-12-15)
