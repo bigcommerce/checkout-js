@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.942.0](https://github.com/bigcommerce/checkout-js/compare/v1.941.0...v1.942.0) (2026-12-16)
+
+
+### Features
+
+* **payment:** PAYPAL-7386 Add the payment_session_expired error message ([b08a5e2](https://github.com/bigcommerce/checkout-js/commit/b08a5e28db29e3447f7f524ef20867eb226c117f))
+* **payment:** PAYPAL-7386 Change the payment_session_expired error message ([29fd14f](https://github.com/bigcommerce/checkout-js/commit/29fd14fbf2fdfd2495ec9b7acce296483e289a70))
+* **payment:** PAYPAL-7386 Rename the error key to provider_order_not_found ([3627058](https://github.com/bigcommerce/checkout-js/commit/3627058de903da93734bba1a2ba8faaf95333792))
+* **payment:** PAYPAL-7386 Rename the payment_session_expired error key ([bc9b09d](https://github.com/bigcommerce/checkout-js/commit/bc9b09d4956faa9ae596093b02e043b08e9d48da))
+
 ## [1.941.0](https://github.com/bigcommerce/checkout-js/compare/v1.940.2...v1.941.0) (2026-12-16)
 
 
