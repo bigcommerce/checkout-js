@@ -51,6 +51,9 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
     const [focusedFieldType, setFocusedFieldType] = useState<string>();
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [loadedCurrencyKey, setLoadedCurrencyKey] = useState(shopperCurrencyKey);
+    // The card form keeps the shopper's card choice and loses it when it remounts,
+    // so the remounted form starts from the choice the payment form holds
+    const [instrumentIdBeforeRemount, setInstrumentIdBeforeRemount] = useState<string>();
     // Loads run one after another, so a load started before the currency changed finishes
     // before the next one starts: only the latest load may hide the overlay
     const latestLoadIdRef = useRef(0);
@@ -59,7 +62,10 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
 
     // The card fields remount in the new currency, so show the overlay until they load again
     if (loadedCurrencyKey !== shopperCurrencyKey) {
+        const instrumentId = paymentForm.getFieldValue('instrumentId');
+
         setLoadedCurrencyKey(shopperCurrencyKey);
+        setInstrumentIdBeforeRemount(typeof instrumentId === 'string' ? instrumentId : undefined);
         setIsLoading(true);
     }
 
@@ -337,6 +343,7 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
                 deinitializePayment={checkoutService.deinitializePayment}
                 getHostedFormOptions={getHostedFormOptions}
                 getStoredCardValidationFieldset={getHostedStoredCardValidationFieldset}
+                initialInstrumentId={instrumentIdBeforeRemount}
                 initializePayment={initializeBigCommercePaymentsCreditCardPayment}
                 storedCardValidationSchema={getHostedInstrumentValidationSchema({
                     language,
@@ -349,6 +356,7 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
             key={shopperCurrencyKey}
             {...props}
             deinitializePayment={checkoutService.deinitializePayment}
+            initialInstrumentId={instrumentIdBeforeRemount}
             initializePayment={initializeBigCommercePaymentsCreditCardPayment}
         />
     );

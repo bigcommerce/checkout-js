@@ -21,6 +21,7 @@ import { type CreditCardPaymentMethodValues } from '@bigcommerce/checkout/credit
 import { createLocaleContext } from '@bigcommerce/checkout/locale';
 import { type PaymentMethodProps } from '@bigcommerce/checkout/payment-integration-api';
 import {
+    getCardInstrument,
     getCart,
     getCheckout,
     getConsignment,
@@ -571,6 +572,43 @@ describe('BigCommercePaymentsCreditCardPaymentMethod', () => {
 
             completeLoad(1);
             expect(getOverlays()).toHaveLength(0);
+        });
+
+        it('keeps the stored card the shopper chose when the currency changes', async () => {
+            const getMethodWithVaulting = (isSelected: boolean): PaymentMethod => {
+                const methodWithOffer = getMethodWithOffer(isSelected);
+
+                return {
+                    ...methodWithOffer,
+                    config: { ...methodWithOffer.config, isVaultingEnabled: true },
+                };
+            };
+
+            jest.spyOn(checkoutState.data, 'getInstruments').mockReturnValue([
+                { ...getCardInstrument(), bigpayToken: '123', brand: 'visa' },
+                {
+                    ...getCardInstrument(),
+                    bigpayToken: '456',
+                    brand: 'visa',
+                    defaultInstrument: false,
+                    last4: '1111',
+                },
+            ]);
+
+            const props = { ...defaultProps, method: getMethodWithVaulting(false) };
+            const { rerender } = render(<PaymentMethodTest {...props} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1));
+            expect(screen.getByText('Visa ending in 4321')).toBeInTheDocument();
+
+            // The shopper chose the other stored card before choosing a currency
+            jest.spyOn(paymentForm, 'getFieldValue').mockReturnValue('456');
+
+            rerender(<PaymentMethodTest {...props} method={getMethodWithVaulting(true)} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2));
+            expect(screen.getByText('Visa ending in 1111')).toBeInTheDocument();
+            expect(screen.queryByText('Visa ending in 4321')).not.toBeInTheDocument();
         });
 
         it('does not load the card fields for a form that unmounted while preparing its options', async () => {
