@@ -40,12 +40,15 @@ import { LoadingOverlay } from '@bigcommerce/checkout/ui';
 export interface CreditCardPaymentMethodProps {
     cardFieldset?: ReactNode;
     cardValidationSchema?: ObjectSchema;
-    // The card choice to start from, as the form's instrumentId holds it: a stored card's id,
-    // or '' for a new card. For a form mounted again, so the shopper's choice is kept
+    // The card choice to start from, as onCardChoiceChange reports it. For a form mounted
+    // again, so the shopper's choice is kept
     initialInstrumentId?: string;
     isInitializing?: boolean;
     isUsingMultiShipping?: boolean;
     storedCardValidationSchema?: ObjectSchema;
+    // Reports the card choice: a stored card's id, '' for a new card, or undefined while the
+    // default card is used
+    onCardChoiceChange?(instrumentId?: string): void;
     initializePayment(
         options: PaymentInitializeOptions,
         selectedInstrument?: CardInstrument,
@@ -149,6 +152,12 @@ export const CreditCardPaymentMethodComponent = (
     };
 
     const [state, setState] = useState<CreditCardPaymentMethodState>(getInitialState);
+
+    useEffect(() => {
+        const { onCardChoiceChange } = props;
+
+        onCardChoiceChange?.(state.isAddingNewCard ? '' : state.selectedInstrumentId);
+    }, [state.isAddingNewCard, state.selectedInstrumentId]);
 
     const getDefaultInstrumentId = (): string | undefined => {
         const { isAddingNewCard } = state;

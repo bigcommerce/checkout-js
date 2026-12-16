@@ -574,7 +574,7 @@ describe('BigCommercePaymentsCreditCardPaymentMethod', () => {
             expect(getOverlays()).toHaveLength(0);
         });
 
-        it('keeps the stored card the shopper chose when the currency changes', async () => {
+        describe('with stored cards', () => {
             const getMethodWithVaulting = (isSelected: boolean): PaymentMethod => {
                 const methodWithOffer = getMethodWithOffer(isSelected);
 
@@ -584,31 +584,54 @@ describe('BigCommercePaymentsCreditCardPaymentMethod', () => {
                 };
             };
 
-            jest.spyOn(checkoutState.data, 'getInstruments').mockReturnValue([
-                { ...getCardInstrument(), bigpayToken: '123', brand: 'visa' },
-                {
-                    ...getCardInstrument(),
-                    bigpayToken: '456',
-                    brand: 'visa',
-                    defaultInstrument: false,
-                    last4: '1111',
-                },
-            ]);
+            beforeEach(() => {
+                jest.spyOn(checkoutState.data, 'getInstruments').mockReturnValue([
+                    { ...getCardInstrument(), bigpayToken: '123', brand: 'visa' },
+                    {
+                        ...getCardInstrument(),
+                        bigpayToken: '456',
+                        brand: 'visa',
+                        defaultInstrument: false,
+                        last4: '1111',
+                    },
+                ]);
+            });
 
-            const props = { ...defaultProps, method: getMethodWithVaulting(false) };
-            const { rerender } = render(<PaymentMethodTest {...props} />);
+            it('keeps the stored card the shopper chose when the currency changes', async () => {
+                const props = { ...defaultProps, method: getMethodWithVaulting(false) };
+                const { rerender } = render(<PaymentMethodTest {...props} />);
 
-            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1));
-            expect(screen.getByText('Visa ending in 4321')).toBeInTheDocument();
+                await waitFor(() =>
+                    expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1),
+                );
 
-            // The shopper chose the other stored card before choosing a currency
-            jest.spyOn(paymentForm, 'getFieldValue').mockReturnValue('456');
+                fireEvent.click(screen.getByTestId('instrument-select'));
+                fireEvent.click(screen.getByText('Visa ending in 1111'));
 
-            rerender(<PaymentMethodTest {...props} method={getMethodWithVaulting(true)} />);
+                rerender(<PaymentMethodTest {...props} method={getMethodWithVaulting(true)} />);
 
-            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2));
-            expect(screen.getByText('Visa ending in 1111')).toBeInTheDocument();
-            expect(screen.queryByText('Visa ending in 4321')).not.toBeInTheDocument();
+                await screen.findByText('Visa ending in 1111');
+                expect(screen.queryByText('Visa ending in 4321')).not.toBeInTheDocument();
+            });
+
+            it('keeps the default card when the currency changes before the shopper chooses', async () => {
+                // The payment form has not received the selected card yet
+                jest.spyOn(paymentForm, 'getFieldValue').mockReturnValue('');
+
+                const props = { ...defaultProps, method: getMethodWithVaulting(false) };
+                const { rerender } = render(<PaymentMethodTest {...props} />);
+
+                await waitFor(() =>
+                    expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1),
+                );
+
+                rerender(<PaymentMethodTest {...props} method={getMethodWithVaulting(true)} />);
+
+                await waitFor(() =>
+                    expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2),
+                );
+                expect(screen.getByText('Visa ending in 4321')).toBeInTheDocument();
+            });
         });
 
         it('does not load the card fields for a form that unmounted while preparing its options', async () => {

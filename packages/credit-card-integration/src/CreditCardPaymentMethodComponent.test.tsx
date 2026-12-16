@@ -33,7 +33,12 @@ import {
     getPaymentMethod,
     getStoreConfig,
 } from '@bigcommerce/checkout/test-mocks';
-import { renderWithoutWrapper as render, screen, waitFor } from '@bigcommerce/checkout/test-utils';
+import {
+    fireEvent,
+    renderWithoutWrapper as render,
+    screen,
+    waitFor,
+} from '@bigcommerce/checkout/test-utils';
 
 import {
     type CreditCardPaymentMethodProps,
@@ -335,6 +340,31 @@ describe('CreditCardPaymentMethod', () => {
                 expect(
                     screen.getByRole('textbox', { name: 'Credit Card Number' }),
                 ).toBeInTheDocument();
+            });
+
+            it('reports the card choice the shopper makes', async () => {
+                const onCardChoiceChange = jest.fn();
+
+                render(
+                    <CreditCardPaymentMethodTest
+                        {...defaultProps}
+                        method={vaultedMethod}
+                        onCardChoiceChange={onCardChoiceChange}
+                    />,
+                );
+
+                // The default card is used until the shopper chooses
+                await waitFor(() => expect(onCardChoiceChange).toHaveBeenCalledWith(undefined));
+
+                fireEvent.click(screen.getByTestId('instrument-select'));
+                fireEvent.click(screen.getByText('Visa ending in 1111'));
+
+                expect(onCardChoiceChange).toHaveBeenLastCalledWith('456');
+
+                // The menu stays open in the test
+                fireEvent.click(screen.getByTestId('instrument-select-option-use-new'));
+
+                expect(onCardChoiceChange).toHaveBeenLastCalledWith('');
             });
 
             it('selects the default card when the card it is given is not stored', async () => {
