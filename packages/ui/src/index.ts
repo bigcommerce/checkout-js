@@ -126,3 +126,4 @@ export {
     isMobileView,
     isSmallScreen,
 } from './responsive';
+export { parseLocalDate } from './utils';
