@@ -66,6 +66,8 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
     // A layout effect, so it is set before the new form's own effects ask for a load
     useLayoutEffect(() => {
         mountedCurrencyKeyRef.current = shopperCurrencyKey;
+        // Loads started for the previous currency must not hide the overlay any more
+        latestLoadIdRef.current += 1;
     }, [shopperCurrencyKey]);
 
     const { setFieldTouched, setFieldValue, setSubmitted, submitForm } = paymentForm;

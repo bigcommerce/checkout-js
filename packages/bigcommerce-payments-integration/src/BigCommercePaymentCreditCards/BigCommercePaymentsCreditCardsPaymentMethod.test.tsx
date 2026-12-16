@@ -553,6 +553,26 @@ describe('BigCommercePaymentsCreditCardPaymentMethod', () => {
             expect(getOverlays()).toHaveLength(0);
         });
 
+        it('keeps the loading overlay when the earlier load completes before the new form asks for its load', async () => {
+            const props = { ...defaultProps, method: getMethodWithOffer(false) };
+            const { rerender } = render(<PaymentMethodTest {...props} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1));
+
+            rerender(<PaymentMethodTest {...props} method={getMethodWithOffer(true)} />);
+
+            // The first load finishes while the new form is still preparing its options
+            expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1);
+            completeLoad(0);
+            expect(getOverlays()).toHaveLength(1);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2));
+            expect(getOverlays()).toHaveLength(1);
+
+            completeLoad(1);
+            expect(getOverlays()).toHaveLength(0);
+        });
+
         it('does not load the card fields for a form that unmounted while preparing its options', async () => {
             const props = { ...defaultProps, method: getMethodWithOffer(false) };
             const { rerender } = render(<PaymentMethodTest {...props} />);
