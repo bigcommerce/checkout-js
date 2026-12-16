@@ -481,6 +481,7 @@
                 "pickup_card": "Your card cannot be used to make this payment. Please contact your card issuer, or try using a different card.",
                 "processing_error": "We're experiencing difficulty processing your transaction. Please try again later.",
                 "provider_configuration_error": "Merchant payment provider is not correctly configured.",
+                "provider_order_not_found": "We couldn't complete this payment. Please start the payment again.",
                 "refund_timelimit_expired": "The time-limit to refund this transaction has expired.",
                 "refunded_transaction": "This transaction has already been refunded.",
                 "request_timeout": "Unable to process your payment due to timeout. Please try again.",
