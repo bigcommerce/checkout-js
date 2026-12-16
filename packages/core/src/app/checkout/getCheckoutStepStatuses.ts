@@ -164,6 +164,9 @@ const getBillingStepStatus = createSelector(
                           'paypalcommerce',
                           'paypalcommercecredit',
                           'paypalcommercevenmo',
+                          'bigcommerce_payments',
+                          'bigcommerce_payments_paylater',
+                          'bigcommerce_payments_venmo',
                       ].includes(payment.providerId),
                   )
                 : false;
