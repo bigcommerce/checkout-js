@@ -5,6 +5,7 @@ import React, {
     type FunctionComponent,
     type ReactNode,
     useCallback,
+    useLayoutEffect,
     useRef,
     useState,
 } from 'react';
@@ -53,12 +54,19 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
     // Loads run one after another, so a load started before the currency changed finishes
     // before the next one starts: only the latest load may hide the overlay
     const latestLoadIdRef = useRef(0);
+    // The currency of the card form that is mounted now
+    const mountedCurrencyKeyRef = useRef(shopperCurrencyKey);
 
     // The card fields remount in the new currency, so show the overlay until they load again
     if (loadedCurrencyKey !== shopperCurrencyKey) {
         setLoadedCurrencyKey(shopperCurrencyKey);
         setIsLoading(true);
     }
+
+    // A layout effect, so it is set before the new form's own effects ask for a load
+    useLayoutEffect(() => {
+        mountedCurrencyKeyRef.current = shopperCurrencyKey;
+    }, [shopperCurrencyKey]);
 
     const { setFieldTouched, setFieldValue, setSubmitted, submitForm } = paymentForm;
     const isInstrumentCardCodeRequiredProp = isInstrumentCardCodeRequiredSelector(checkoutState);
@@ -273,6 +281,15 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
     const initializeBigCommercePaymentsCreditCardPayment: CreditCardPaymentMethodProps['initializePayment'] =
         useCallback(
             async (options, selectedInstrument) => {
+                const form = isHostedFormEnabled
+                    ? await getHostedFormOptions(selectedInstrument)
+                    : undefined;
+
+                // A form unmounted by a currency change must not load its fields
+                if (mountedCurrencyKeyRef.current !== shopperCurrencyKey) {
+                    return checkoutService.getState();
+                }
+
                 latestLoadIdRef.current += 1;
 
                 const loadId = latestLoadIdRef.current;
@@ -281,9 +298,7 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
                     ...options,
                     integrations: [createBigCommercePaymentsCreditCardsPaymentStrategy],
                     bigcommerce_payments_creditcards: {
-                        form: isHostedFormEnabled
-                            ? await getHostedFormOptions(selectedInstrument)
-                            : undefined,
+                        form,
                         onLoadComplete: () => {
                             if (loadId === latestLoadIdRef.current) {
                                 setIsLoading(false);
@@ -292,7 +307,7 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
                     },
                 });
             },
-            [getHostedFormOptions, initializePayment],
+            [checkoutService, getHostedFormOptions, initializePayment, shopperCurrencyKey],
         );
 
     // Info: isHostedFormEnabled is an option in store config which responsible for switching BigCommercePayments Credit Card form

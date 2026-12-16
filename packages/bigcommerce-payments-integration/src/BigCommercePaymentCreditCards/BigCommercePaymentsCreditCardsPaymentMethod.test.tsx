@@ -25,11 +25,12 @@ import {
     getCheckout,
     getConsignment,
     getCustomer,
+    getInstruments,
     getPaymentFormServiceMock,
     getPaymentMethod,
     getStoreConfig,
 } from '@bigcommerce/checkout/test-mocks';
-import { act, render, screen, waitFor } from '@bigcommerce/checkout/test-utils';
+import { act, fireEvent, render, screen, waitFor } from '@bigcommerce/checkout/test-utils';
 
 import BigCommercePaymentsCreditCardsPaymentMethod from './BigCommercePaymentsCreditCardsPaymentMethod';
 
@@ -547,6 +548,69 @@ describe('BigCommercePaymentsCreditCardPaymentMethod', () => {
 
             completeLoad(0);
             expect(getOverlays()).toHaveLength(1);
+
+            completeLoad(1);
+            expect(getOverlays()).toHaveLength(0);
+        });
+
+        it('does not load the card fields for a form that unmounted while preparing its options', async () => {
+            const props = { ...defaultProps, method: getMethodWithOffer(false) };
+            const { rerender } = render(<PaymentMethodTest {...props} />);
+
+            // The currency changes before the first form has asked for its load
+            expect(checkoutService.initializePayment).not.toHaveBeenCalled();
+            rerender(<PaymentMethodTest {...props} method={getMethodWithOffer(true)} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1));
+            await new Promise((resolve) => process.nextTick(resolve));
+
+            expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1);
+
+            completeLoad(0);
+            expect(getOverlays()).toHaveLength(0);
+        });
+
+        it('does not load the card fields for a form that unmounted while switching the stored card', async () => {
+            let finishDeinitialize: () => void = noop;
+            const getMethodWithVaulting = (isSelected: boolean): PaymentMethod => {
+                const methodWithOffer = getMethodWithOffer(isSelected);
+
+                return {
+                    ...methodWithOffer,
+                    config: { ...methodWithOffer.config, isVaultingEnabled: true },
+                };
+            };
+
+            jest.spyOn(checkoutState.data, 'getInstruments').mockReturnValue(getInstruments());
+
+            const props = { ...defaultProps, method: getMethodWithVaulting(false) };
+            const { rerender } = render(<PaymentMethodTest {...props} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1));
+            completeLoad(0);
+
+            jest.spyOn(checkoutService, 'deinitializePayment').mockReturnValueOnce(
+                new Promise((resolve) => {
+                    finishDeinitialize = () => resolve(checkoutState);
+                }),
+            );
+
+            // The first form starts to switch to a new card and waits for the fields to close
+            fireEvent.click(screen.getByTestId('instrument-select'));
+            fireEvent.click(screen.getByTestId('instrument-select-option-use-new'));
+
+            expect(checkoutService.deinitializePayment).toHaveBeenCalledTimes(1);
+
+            rerender(<PaymentMethodTest {...props} method={getMethodWithVaulting(true)} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2));
+
+            await act(async () => {
+                finishDeinitialize();
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+
+            expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2);
 
             completeLoad(1);
             expect(getOverlays()).toHaveLength(0);
