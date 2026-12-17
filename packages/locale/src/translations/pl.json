@@ -28,6 +28,7 @@
             "enter_address_action": "Wprowadź nowy adres",
             "select_address_action": "Select an address",
             "enter_or_select_address_action": "Wprowadź lub wybierz inny adres",
+            "enter_or_select_address_placeholder": "Enter or select an address",
             "add_address_heading": "Dodaj adres",
             "save_address_action": "Save address",
             "add_address_heading_v2": "Dodaj adres",
@@ -216,7 +217,7 @@
             "unsupported_error": "Następujące metody płatności nie są obsługiwane przez Embedded Checkout: {methods}. Skontaktuj się z nami, aby uzyskać pomoc."
         },
         "payment": {
-            "affirm_name_text": "Affirm",
+            "affirm_name_text": "Afirmuj",
             "affirm_display_name_text": "Płać w czasie",
             "affirm_body_text": "Zostaniesz przekierowany na stronę Affirm, aby bezpiecznie dokończyć swój zakup. Wystarczy wypełnić kilka podstawowych informacji, by otrzymać decyzję w czasie rzeczywistym. Sprawdzenie Twojej kwalifikowalności nie będzie miało wpływu na Twoją ocenę kredytową.",
             "afterpay_name_text": "Afterpay",
