@@ -1,12 +1,9 @@
-import {
-    createCheckoutService,
-    createLanguageService,
-    type PaymentInitializeOptions,
-} from '@bigcommerce/checkout-sdk';
+import { createCheckoutService, type PaymentInitializeOptions } from '@bigcommerce/checkout-sdk';
 import { createBigCommercePaymentsInvoicesPaymentStrategy } from '@bigcommerce/checkout-sdk/integrations/bigcommerce-payments';
 import { Formik, getIn } from 'formik';
 import React from 'react';
 
+import { getLanguageService } from '@bigcommerce/checkout/locale';
 import { type PaymentMethodProps } from '@bigcommerce/checkout/payment-integration-api';
 import { getPaymentFormServiceMock } from '@bigcommerce/checkout/test-mocks';
 import { fireEvent, render, screen } from '@bigcommerce/checkout/test-utils';
@@ -77,7 +74,7 @@ describe('BigCommercePaymentsInvoicesPaymentMethod', () => {
             checkoutService,
             checkoutState: checkoutService.getState(),
             paymentForm,
-            language: createLanguageService(),
+            language: getLanguageService(),
             onUnhandledError: jest.fn(),
         };
     });
@@ -175,6 +172,17 @@ describe('BigCommercePaymentsInvoicesPaymentMethod', () => {
             renderComponent(getPoNumberEnabledProps());
 
             expect(screen.getByRole('textbox')).toHaveAttribute('maxLength', '120');
+        });
+
+        it('renders PO number label from translations', () => {
+            jest.spyOn(defaultProps.language, 'translate');
+
+            renderComponent(getPoNumberEnabledProps());
+
+            expect(defaultProps.language.translate).toHaveBeenCalledWith(
+                'payment.invoice_po_number_label',
+            );
+            expect(screen.getByText('PO number')).toBeInTheDocument();
         });
 
         it('does not pass PO number options when PO number is disabled', () => {
