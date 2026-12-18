@@ -13,6 +13,7 @@ export { default as getPaymentMethodName } from './getPaymentMethodName';
 export { default as hasPaymentMethodWithId } from './hasPaymentMethodWithId';
 export { default as isSamePaymentMethod } from './isSamePaymentMethod';
 export { default as useFallbackWhenMethodRemoved } from './useFallbackWhenMethodRemoved';
+export { default as useResetGooglePaySelectionAfterForget } from './useResetGooglePaySelectionAfterForget';
 export { usePoMethodDisabledReason } from './usePoMethodDisabledReason';
 export { isHostedCreditCardFieldsetValues } from './HostedCreditCardFieldsetValues';
 export type { default as CreditCardFieldsetValues } from './CreditCardFieldsetValues';

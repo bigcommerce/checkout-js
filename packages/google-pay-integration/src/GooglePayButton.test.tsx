@@ -40,6 +40,22 @@ describe('GooglePayButton', () => {
         expect(container.querySelector('.google-pay-top-button')).toBeInTheDocument();
     });
 
+    it('passes onUnhandledError to the strategy as onError so that a failed payment is shown to the shopper', () => {
+        (isEmbedded as jest.Mock).mockReturnValue(false);
+
+        const initializeCustomer = jest
+            .spyOn(defaultProps.checkoutService, 'initializeCustomer')
+            .mockResolvedValue(defaultProps.checkoutState);
+
+        render(<GooglePayButton {...defaultProps} />);
+
+        expect(initializeCustomer).toHaveBeenCalledWith(
+            expect.objectContaining({
+                googlepay: expect.objectContaining({ onError: defaultProps.onUnhandledError }),
+            }),
+        );
+    });
+
     it('does not render GooglePayButton if checkout is embedded', () => {
         (isEmbedded as jest.Mock).mockReturnValue(true);
 
