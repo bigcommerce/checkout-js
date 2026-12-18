@@ -3,6 +3,7 @@ import classNames from 'classnames';
 import React, { type FunctionComponent, useCallback, useEffect, useRef, useState } from 'react';
 
 import { useCheckout } from '@bigcommerce/checkout/contexts';
+import { TranslatedString } from '@bigcommerce/checkout/locale';
 
 import {
     convertAmount,
@@ -23,14 +24,17 @@ const RATE_REFRESH_MIN_DELAY_MS = 30 * 1000;
 /**
  * The choice between paying in the shopper's currency at PayPal's FX rate and paying in the
  * store currency, above the payment methods.
- * Shopper-facing text is a placeholder until Legal confirms the disclosure (LEG-23418).
+ * Shopper-facing text (in the locale package) is a placeholder until Legal confirms the
+ * disclosure (LEG-23418).
  */
 const BigCommercePaymentsShopperCurrency: FunctionComponent<{ method: PaymentMethod }> = ({
     method,
 }) => {
-    const { checkoutService, checkoutState } = useCheckout();
+    const { checkoutService, checkoutState, errorLogger } = useCheckout();
     const [isLoading, setIsLoading] = useState(false);
     const [hasError, setHasError] = useState(false);
+    // Bumped to try a rate refresh again after one that did not load
+    const [refreshRetryCount, setRefreshRetryCount] = useState(0);
     const isPreselectedRef = useRef(false);
     const isChoosingRef = useRef(false);
     const refreshedExpiryTimeRef = useRef<string>();
@@ -47,39 +51,58 @@ const BigCommercePaymentsShopperCurrency: FunctionComponent<{ method: PaymentMet
 
     // The choice is kept for the cart: the checkout loads the payment methods with it once,
     // and BigPay charges the cart's PayPal order in the chosen currency.
+    // Resolves to whether the payment methods were loaded. Only a reload the shopper asked for
+    // shows an error: a silent one (preselect, rate refresh) leaves the current choice as it is.
     const choose = useCallback(
-        async (currency: string, fxId?: string) => {
+        async (
+            currency: string,
+            { fxId, isSilent = false }: { fxId?: string; isSilent?: boolean } = {},
+        ): Promise<boolean> => {
             // One reload at a time: the payment methods it loads carry the latest offer
             if (isChoosingRef.current) {
-                return;
+                return false;
             }
 
             isChoosingRef.current = true;
             setIsLoading(true);
-            setHasError(false);
+
+            if (!isSilent) {
+                setHasError(false);
+            }
 
             try {
                 await checkoutService.loadPaymentMethods({
                     params: { presentmentCurrency: currency, ...(fxId ? { fxId } : {}) },
                 });
-            } catch {
-                setHasError(true);
+
+                return true;
+            } catch (error) {
+                // Logged, not passed to onUnhandledError: that opens checkout's error modal,
+                // while this failure is shown inline (or retried, for a silent reload)
+                errorLogger?.log(error instanceof Error ? error : new Error(String(error)));
+
+                if (!isSilent) {
+                    setHasError(true);
+                }
+
+                return false;
             } finally {
                 isChoosingRef.current = false;
                 setIsLoading(false);
             }
         },
-        [checkoutService],
+        [checkoutService, errorLogger],
     );
 
     // The shopper's currency is preselected, as in Stripe Adaptive Pricing (Legal to confirm).
+    // Not again once it is selected: a remount must not reload the payment methods.
     useEffect(() => {
-        if (!offer || offer.hasShopperChoice || isPreselectedRef.current) {
+        if (!offer || offer.hasShopperChoice || offer.isSelected || isPreselectedRef.current) {
             return;
         }
 
         isPreselectedRef.current = true;
-        void choose(offer.currency, offer.fxId);
+        void choose(offer.currency, { fxId: offer.fxId, isSilent: true });
     }, [offer, choose]);
 
     // PayPal refreshes rates daily: get the new rate before the quote expires, once per quote.
@@ -94,16 +117,27 @@ const BigCommercePaymentsShopperCurrency: FunctionComponent<{ method: PaymentMet
             return;
         }
 
+        const { expiryTime } = offer;
         const timer = setTimeout(
             () => {
-                refreshedExpiryTimeRef.current = offer.expiryTime;
-                void choose(offer.isSelected ? offer.currency : cartCurrency);
+                // Marked before the reload: the offer it loads may keep the same quote
+                refreshedExpiryTimeRef.current = expiryTime;
+
+                void choose(offer.isSelected ? offer.currency : cartCurrency, {
+                    isSilent: true,
+                }).then((isLoaded) => {
+                    // A failed or skipped refresh leaves the expired quote: try it again
+                    if (!isLoaded && refreshedExpiryTimeRef.current === expiryTime) {
+                        refreshedExpiryTimeRef.current = undefined;
+                        setRefreshRetryCount((count) => count + 1);
+                    }
+                });
             },
             Math.max(delay, RATE_REFRESH_MIN_DELAY_MS),
         );
 
         return () => clearTimeout(timer);
-    }, [offer, cartCurrency, choose]);
+    }, [offer, cartCurrency, choose, refreshRetryCount]);
 
     if (!offer || !cartCurrency || !checkout) {
         return null;
@@ -146,7 +180,7 @@ const BigCommercePaymentsShopperCurrency: FunctionComponent<{ method: PaymentMet
         <div className="bcp-shopper-currency" data-test="bcp-shopper-currency">
             <div className="bcp-shopper-currency-options">
                 {renderOption(offer.currency, shopperAmount, isShopperCurrencySelected, () => {
-                    void choose(offer.currency, offer.fxId);
+                    void choose(offer.currency, { fxId: offer.fxId });
                 })}
                 {renderOption(cartCurrency, cartAmount, !isShopperCurrencySelected, () => {
                     void choose(cartCurrency);
@@ -154,22 +188,36 @@ const BigCommercePaymentsShopperCurrency: FunctionComponent<{ method: PaymentMet
             </div>
             <div className="bcp-shopper-currency-details optimizedCheckout-contentSecondary">
                 <p>
-                    1 {cartCurrency} = {formatRate(offer.exchangeRate)} {offer.currency}, including
-                    PayPal&apos;s conversion fee.
+                    <TranslatedString
+                        data={{
+                            cartCurrency,
+                            exchangeRate: formatRate(offer.exchangeRate),
+                            shopperCurrency: offer.currency,
+                        }}
+                        id="payment.bigcommerce_payments_shopper_currency_rate_text"
+                    />
                 </p>
-                <p>Based on your address in {getCountryName(offer.countryCode)}.</p>
+                <p>
+                    <TranslatedString
+                        data={{ countryName: getCountryName(offer.countryCode) }}
+                        id="payment.bigcommerce_payments_shopper_currency_country_text"
+                    />
+                </p>
                 {hasError && (
                     <p
                         className="bcp-shopper-currency-error"
                         data-test="bcp-shopper-currency-error"
                         role="alert"
                     >
-                        We couldn&apos;t update the currency. Please try again.
+                        <TranslatedString id="payment.bigcommerce_payments_shopper_currency_update_error" />
                     </p>
                 )}
                 {isShopperCurrencySelected && (
                     <p className="bcp-shopper-currency-other-methods">
-                        More payment options are available when you pay in {cartCurrency}.{' '}
+                        <TranslatedString
+                            data={{ cartCurrency }}
+                            id="payment.bigcommerce_payments_shopper_currency_other_methods_text"
+                        />{' '}
                         <button
                             className="bcp-shopper-currency-pay-in-cart-currency"
                             data-test="bcp-shopper-currency-pay-in-cart-currency"
@@ -179,7 +227,10 @@ const BigCommercePaymentsShopperCurrency: FunctionComponent<{ method: PaymentMet
                             }}
                             type="button"
                         >
-                            Pay in {cartCurrency}
+                            <TranslatedString
+                                data={{ cartCurrency }}
+                                id="payment.bigcommerce_payments_shopper_currency_pay_in_cart_currency_action"
+                            />
                         </button>
                     </p>
                 )}

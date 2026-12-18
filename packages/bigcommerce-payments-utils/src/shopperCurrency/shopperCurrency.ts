@@ -91,9 +91,5 @@ export function formatRate(exchangeRate: string): string {
 }
 
 export function getCountryName(countryCode: string): string {
-    try {
-        return new Intl.DisplayNames(['en'], { type: 'region' }).of(countryCode) ?? countryCode;
-    } catch {
-        return countryCode;
-    }
+    return new Intl.DisplayNames(['en'], { type: 'region' }).of(countryCode) ?? countryCode;
 }

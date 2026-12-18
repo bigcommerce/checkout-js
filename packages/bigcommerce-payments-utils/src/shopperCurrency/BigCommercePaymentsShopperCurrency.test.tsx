@@ -31,14 +31,25 @@ describe('BigCommercePaymentsShopperCurrency', () => {
         },
     });
 
+    const flushPromises = () =>
+        act(async () => {
+            for (let i = 0; i < 5; i += 1) {
+                // eslint-disable-next-line no-await-in-loop
+                await Promise.resolve();
+            }
+        });
+
+    const errorLogger = { log: jest.fn() };
+
     const renderSection = (method: PaymentMethod) =>
         render(
-            <CheckoutProvider checkoutService={checkoutService}>
+            <CheckoutProvider checkoutService={checkoutService} errorLogger={errorLogger}>
                 <BigCommercePaymentsShopperCurrency method={method} />
             </CheckoutProvider>,
         );
 
     beforeEach(() => {
+        errorLogger.log.mockClear();
         jest.spyOn(checkoutState.data, 'getCart').mockReturnValue(getCart());
         jest.spyOn(checkoutState.data, 'getCheckout').mockReturnValue({
             ...getCheckout(),
@@ -107,6 +118,23 @@ describe('BigCommercePaymentsShopperCurrency', () => {
         expect(checkoutService.loadPaymentMethods).not.toHaveBeenCalled();
     });
 
+    it('does not preselect the shopper currency when it is already selected', () => {
+        renderSection(getMethod({ isSelected: true, hasShopperChoice: false }));
+
+        expect(checkoutService.loadPaymentMethods).not.toHaveBeenCalled();
+    });
+
+    it('does not show an error when the preselect fails', async () => {
+        jest.spyOn(checkoutService, 'loadPaymentMethods').mockRejectedValue(new Error('failed'));
+
+        renderSection(getMethod({ isSelected: false, hasShopperChoice: false }));
+
+        await flushPromises();
+
+        expect(checkoutService.loadPaymentMethods).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId('bcp-shopper-currency-error')).not.toBeInTheDocument();
+    });
+
     it('renders nothing without an offer', () => {
         const { container } = renderSection({ ...getPaymentMethod(), initializationData: {} });
 
@@ -131,6 +159,32 @@ describe('BigCommercePaymentsShopperCurrency', () => {
 
         expect(await screen.findByTestId('bcp-shopper-currency-error')).toBeInTheDocument();
         expect(screen.getByTestId('bcp-shopper-currency-option-USD')).toBeEnabled();
+    });
+
+    it('logs the error when the currency could not be updated', async () => {
+        const error = new Error('failed');
+
+        jest.spyOn(checkoutService, 'loadPaymentMethods').mockRejectedValue(error);
+
+        renderSection(getMethod());
+
+        screen.getByTestId('bcp-shopper-currency-option-USD').click();
+        await screen.findByTestId('bcp-shopper-currency-error');
+
+        expect(errorLogger.log).toHaveBeenCalledWith(error);
+    });
+
+    it('logs the error of a silent reload without showing it', async () => {
+        const error = new Error('failed');
+
+        jest.spyOn(checkoutService, 'loadPaymentMethods').mockRejectedValue(error);
+
+        renderSection(getMethod({ isSelected: false, hasShopperChoice: false }));
+
+        await flushPromises();
+
+        expect(errorLogger.log).toHaveBeenCalledWith(error);
+        expect(screen.queryByTestId('bcp-shopper-currency-error')).not.toBeInTheDocument();
     });
 
     it('clears the error once the currency is updated', async () => {
@@ -217,6 +271,36 @@ describe('BigCommercePaymentsShopperCurrency', () => {
             });
 
             expect(checkoutService.loadPaymentMethods).toHaveBeenCalledTimes(1);
+        });
+
+        it('tries the refresh again when it fails, without an error', async () => {
+            jest.spyOn(checkoutService, 'loadPaymentMethods')
+                .mockRejectedValueOnce(new Error('failed'))
+                .mockResolvedValueOnce(checkoutState);
+
+            renderSection(getMethod({ expiryTime: expiringIn(-60 * 1000) }));
+
+            act(() => {
+                jest.advanceTimersByTime(30 * 1000);
+            });
+            await flushPromises();
+
+            expect(checkoutService.loadPaymentMethods).toHaveBeenCalledTimes(1);
+            expect(screen.queryByTestId('bcp-shopper-currency-error')).not.toBeInTheDocument();
+
+            act(() => {
+                jest.advanceTimersByTime(30 * 1000);
+            });
+            await flushPromises();
+
+            expect(checkoutService.loadPaymentMethods).toHaveBeenCalledTimes(2);
+
+            // The quote is refreshed: no more reloads for it
+            act(() => {
+                jest.advanceTimersByTime(10 * 60 * 1000);
+            });
+
+            expect(checkoutService.loadPaymentMethods).toHaveBeenCalledTimes(2);
         });
 
         it('does not reload while another reload is in progress', () => {

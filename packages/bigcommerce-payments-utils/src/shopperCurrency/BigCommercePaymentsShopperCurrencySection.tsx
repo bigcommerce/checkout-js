@@ -18,15 +18,15 @@ const BigCommercePaymentsShopperCurrencySection: FunctionComponent<{
 }> = ({ method }) => {
     const [container, setContainer] = useState<HTMLElement | null>(null);
     const offer = method ? getShopperCurrencyOffer(method) : undefined;
-    const hasOffer = Boolean(method?.initializationData?.hasSectionOnTopOfPaymentsList && offer);
-    const containerId = method
-        ? `${getUniquePaymentMethodId(method.id, method.gateway)}-provider-section-on-top-of-payments-list`
-        : undefined;
+    const containerId =
+        method?.initializationData?.hasSectionOnTopOfPaymentsList && offer
+            ? `${getUniquePaymentMethodId(method.id, method.gateway)}-provider-section-on-top-of-payments-list`
+            : undefined;
 
     // The section is rendered next to the payment methods list, so it is in the DOM once mounted.
     useEffect(() => {
-        setContainer(hasOffer && containerId ? document.getElementById(containerId) : null);
-    }, [hasOffer, containerId]);
+        setContainer(containerId ? document.getElementById(containerId) : null);
+    }, [containerId]);
 
     if (!method || !offer || !container) {
         return null;
