@@ -24,9 +24,50 @@ describe('CheckoutButton', () => {
             methodId: 'foobar',
             foobar: {
                 container: 'foobarContainer',
-                onError,
+                onError: expect.any(Function),
             },
         });
+    });
+
+    it('reports error from button if component is still mounted', () => {
+        const initialize = jest.fn();
+        const onError = jest.fn();
+        const error = new Error('Something went wrong');
+
+        render(
+            <CheckoutButton
+                containerId="foobarContainer"
+                deinitialize={noop}
+                initialize={initialize}
+                methodId="foobar"
+                onError={onError}
+            />,
+        );
+
+        initialize.mock.calls[0][0].foobar.onError(error);
+
+        expect(onError).toHaveBeenCalledWith(error);
+    });
+
+    it('does not report error from button if component was unmounted while initializing', () => {
+        const initialize = jest.fn();
+        const onError = jest.fn();
+
+        const { unmount } = render(
+            <CheckoutButton
+                containerId="foobarContainer"
+                deinitialize={noop}
+                initialize={initialize}
+                methodId="foobar"
+                onError={onError}
+            />,
+        );
+
+        unmount();
+
+        initialize.mock.calls[0][0].foobar.onError(new Error('element does not exist'));
+
+        expect(onError).not.toHaveBeenCalled();
     });
 
     it('deinitializes button when component unmounts', () => {
