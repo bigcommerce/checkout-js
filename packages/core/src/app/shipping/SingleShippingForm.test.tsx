@@ -272,12 +272,12 @@ describe('SingleShippingForm', () => {
             getFields: () => [...addressFormFields, extraFormField],
         });
 
-        await userEvent.clear(screen.getByTestId('addressLine2Input-text'));
+        await userEvent.clear(screen.getByTestId('companyInput-text'));
         await userEvent.keyboard('foo1');
 
         await new Promise((resolve) => setTimeout(resolve, waitingDelay));
 
-        await userEvent.clear(screen.getByTestId('addressLine2Input-text'));
+        await userEvent.clear(screen.getByTestId('companyInput-text'));
         await userEvent.keyboard('foo2');
 
         await new Promise((resolve) => setTimeout(resolve, waitingDelay));
@@ -285,7 +285,7 @@ describe('SingleShippingForm', () => {
         expect(updateShippingAddress).toHaveBeenLastCalledWith(
             {
                 ...getShippingAddress(),
-                address2: 'foo2',
+                company: 'foo2',
                 extraFields: [{ fieldId: '11', fieldValue: 'a' }],
             },
             {
@@ -304,6 +304,37 @@ describe('SingleShippingForm', () => {
         mockUseShipping.mockReturnValue({ ...defaultUseShippingValues, updateShippingAddress });
         renderSingleShippingFormComponent();
 
+        await userEvent.clear(screen.getByTestId('companyInput-text'));
+        await userEvent.keyboard('foo1');
+
+        await new Promise((resolve) => setTimeout(resolve, waitingDelay));
+
+        await userEvent.clear(screen.getByTestId('companyInput-text'));
+        await userEvent.keyboard('foo2');
+
+        await new Promise((resolve) => setTimeout(resolve, waitingDelay));
+
+        expect(updateShippingAddress).toHaveBeenCalledWith(
+            {
+                ...getShippingAddress(),
+                company: 'foo2',
+            },
+            {
+                params: {
+                    include: {
+                        'consignments.availableShippingOptions': false,
+                    },
+                },
+            },
+        );
+    });
+
+    it('calls updateAddress including shipping options if address2 is modified and shipping options have already been requested', async () => {
+        const updateShippingAddress = jest.fn();
+
+        mockUseShipping.mockReturnValue({ ...defaultUseShippingValues, updateShippingAddress });
+        renderSingleShippingFormComponent();
+
         await userEvent.clear(screen.getByTestId('addressLine2Input-text'));
         await userEvent.keyboard('foo1');
 
@@ -314,7 +345,7 @@ describe('SingleShippingForm', () => {
 
         await new Promise((resolve) => setTimeout(resolve, waitingDelay));
 
-        expect(updateShippingAddress).toHaveBeenCalledWith(
+        expect(updateShippingAddress).toHaveBeenLastCalledWith(
             {
                 ...getShippingAddress(),
                 address2: 'foo2',
@@ -322,7 +353,7 @@ describe('SingleShippingForm', () => {
             {
                 params: {
                     include: {
-                        'consignments.availableShippingOptions': false,
+                        'consignments.availableShippingOptions': true,
                     },
                 },
             },
