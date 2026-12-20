@@ -6,7 +6,7 @@ import {
     isExtraField,
 } from '@bigcommerce/checkout-sdk/essential';
 
-import { DynamicFormFieldType } from '@bigcommerce/checkout/ui';
+import { DynamicFormFieldType, parseLocalDate } from '@bigcommerce/checkout/ui';
 
 import getAddressExtraFields from './getAddressExtraFields';
 import getShouldSaveAddress from './getShouldSaveAddress';
@@ -107,9 +107,7 @@ function getValue(
 
     if (fieldType === DynamicFormFieldType.DATE && typeof fieldValue === 'string') {
         if (fieldValue) {
-            const [year, month, day] = fieldValue.split('-');
-
-            return new Date(Number(year), Number(month) - 1, Number(day));
+            return parseLocalDate(fieldValue);
         }
 
         return undefined;
@@ -120,7 +118,9 @@ function getValue(
 
 function getDefaultValue(fieldType?: string, defaultValue?: string): string | string[] | Date {
     if (defaultValue && fieldType === DynamicFormFieldType.DATE) {
-        return new Date(defaultValue);
+        const isIsoDate = /^\d{4}-\d{2}-\d{2}$/.test(defaultValue);
+
+        return isIsoDate ? parseLocalDate(defaultValue) : new Date(defaultValue);
     }
 
     if (fieldType === DynamicFormFieldType.CHECKBOX) {

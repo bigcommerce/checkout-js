@@ -194,4 +194,59 @@ describe('mapAddressToFormValues', () => {
             expect(result.shouldSaveAddress).toBe(false);
         });
     });
+
+    describe('date fields', () => {
+        const dateField: FormField = {
+            custom: true,
+            default: '',
+            fieldType: 'date',
+            id: 'field_30',
+            label: 'Delivery date',
+            name: 'field_30',
+            required: false,
+            type: 'date',
+        };
+
+        const getLocalDateParts = (date: Date) => [
+            date.getFullYear(),
+            date.getMonth(),
+            date.getDate(),
+        ];
+
+        it('uses the default date on the configured day', () => {
+            const result = mapAddressToFormValues([{ ...dateField, default: '2026-12-17' }]);
+
+            expect(getLocalDateParts(result.customFields.field_30)).toEqual([2026, 11, 17]);
+        });
+
+        it('falls back to native parsing when the default date is not YYYY-MM-DD', () => {
+            const result = mapAddressToFormValues([
+                { ...dateField, default: '2026-12-17T12:00:00' },
+            ]);
+
+            expect(getLocalDateParts(result.customFields.field_30)).toEqual([2026, 11, 17]);
+        });
+
+        it('reads the saved date on the same day', () => {
+            const address: Address = {
+                ...getAddress(),
+                customFields: [{ fieldId: 'field_30', fieldValue: '2026-12-17' }],
+            };
+
+            const result = mapAddressToFormValues([dateField], address);
+
+            expect(getLocalDateParts(result.customFields.field_30)).toEqual([2026, 11, 17]);
+        });
+
+        it('leaves the date empty when the saved value is empty', () => {
+            const address: Address = {
+                ...getAddress(),
+                customFields: [{ fieldId: 'field_30', fieldValue: '' }],
+            };
+
+            const result = mapAddressToFormValues([dateField], address);
+
+            expect(result.customFields.field_30).toBeUndefined();
+        });
+    });
 });

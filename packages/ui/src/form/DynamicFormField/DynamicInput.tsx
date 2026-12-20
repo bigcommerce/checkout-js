@@ -6,6 +6,7 @@ import React, { type FunctionComponent, lazy, memo, Suspense, useCallback } from
 import { withDate, type WithDateProps } from '@bigcommerce/checkout/locale';
 
 import { IconChevronDown } from '../../icon';
+import { parseLocalDate } from '../../utils';
 import { CheckboxInput } from '../CheckboxInput';
 import { type InputProps } from '../Input';
 import { RadioInput } from '../RadioInput';
@@ -157,8 +158,8 @@ const DynamicInput: FunctionComponent<DynamicInputProps & WithDateProps> = ({
                             'floating-input floating-form-field-input': isFloatingLabelEnabled,
                         })}
                         dateFormat={inputFormat}
-                        maxDate={rest.max ? new Date(`${rest.max}T00:00:00Z`) : undefined}
-                        minDate={rest.min ? new Date(`${rest.min}T00:00:00Z`) : undefined}
+                        maxDate={rest.max ? parseLocalDate(String(rest.max)) : undefined}
+                        minDate={rest.min ? parseLocalDate(String(rest.min)) : undefined}
                         name={name}
                         onChange={handleDateChange}
                         placeholderText={inputFormat.toUpperCase()}
