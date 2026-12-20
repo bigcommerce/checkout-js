@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.942.2](https://github.com/bigcommerce/checkout-js/compare/v1.942.1...v1.942.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **checkout:** CHECKOUT-10654 Use local time for date validation and not UTC ([#3507](https://github.com/bigcommerce/checkout-js/issues/3507)) ([11b6148](https://github.com/bigcommerce/checkout-js/commit/11b614852584a785d01ca4a62db6c3ef7c3ea6bf))
+
 ### [1.942.1](https://github.com/bigcommerce/checkout-js/compare/v1.942.0...v1.942.1) (2026-12-17)
 
 ## [1.942.0](https://github.com/bigcommerce/checkout-js/compare/v1.941.0...v1.942.0) (2026-12-16)
