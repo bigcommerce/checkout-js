@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.942.3](https://github.com/bigcommerce/checkout-js/compare/v1.942.2...v1.942.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **checkout:** CHECKOUT-10609 Refetch consignments on address2 change ([#3510](https://github.com/bigcommerce/checkout-js/issues/3510)) ([97e49eb](https://github.com/bigcommerce/checkout-js/commit/97e49eb675c8a726e6c97315105b56b6112dd984))
+
 ### [1.942.2](https://github.com/bigcommerce/checkout-js/compare/v1.942.1...v1.942.2) (2026-12-20)
 
 
