@@ -47,6 +47,7 @@ describe('StripeLinkV2Button', () => {
                 gatewayId: 'stripeocs',
                 onComplete: expect.any(Function),
                 onReady: expect.any(Function),
+                fonts: [],
                 onUnhandledError: expect.any(Function),
             },
         });
