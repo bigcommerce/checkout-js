@@ -570,6 +570,22 @@ describe('BigCommercePaymentsPaymentMethodComponent', () => {
             );
         });
 
+        it('re-initializes a method without offer data when the currency of the PayPal method changes', () => {
+            const getPaymentMethod = jest
+                .spyOn(checkoutState.data, 'getPaymentMethod')
+                .mockReturnValue(getMethodWithOffer(false));
+            const { rerender } = render(<BigCommercePaymentsPaymentMethodComponent {...props} />);
+
+            getPaymentMethod.mockReturnValue(getMethodWithOffer(true));
+            rerender(<BigCommercePaymentsPaymentMethodComponent {...props} />);
+
+            expect(getPaymentMethod).toHaveBeenCalledWith('bigcommerce_payments');
+            expect(deinitializePayment).toHaveBeenCalledTimes(1);
+            expect(initializePayment).toHaveBeenCalledTimes(2);
+
+            getPaymentMethod.mockRestore();
+        });
+
         it('does not re-initialize the payment method when the currency is unchanged', () => {
             const { rerender } = render(
                 <BigCommercePaymentsPaymentMethodComponent
