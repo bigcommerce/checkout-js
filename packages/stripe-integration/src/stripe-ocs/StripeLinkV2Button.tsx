@@ -9,6 +9,8 @@ import {
 } from '@bigcommerce/checkout/payment-integration-api';
 import { navigateToOrderConfirmation } from '@bigcommerce/checkout/utility';
 
+import { getFonts } from './getStripeOCSStyles';
+
 const StripeLinkV2Button: FunctionComponent<CheckoutButtonProps> = (props) => {
     const { onUnhandledError } = props;
     const [isReady, setIsReady] = useState(false);
@@ -19,6 +21,7 @@ const StripeLinkV2Button: FunctionComponent<CheckoutButtonProps> = (props) => {
         loadingContainerId: 'checkout-app',
         methodId: 'optimized_checkout',
         gatewayId: 'stripeocs',
+        fonts: getFonts(),
     };
 
     const handleUnhandledError = (error: Error) => {
