@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.943.3](https://github.com/bigcommerce/checkout-js/compare/v1.943.2...v1.943.3) (2026-12-22)
+
 ### [1.943.2](https://github.com/bigcommerce/checkout-js/compare/v1.943.1...v1.943.2) (2026-12-22)
 
 ### [1.943.1](https://github.com/bigcommerce/checkout-js/compare/v1.943.0...v1.943.1) (2026-12-21)
