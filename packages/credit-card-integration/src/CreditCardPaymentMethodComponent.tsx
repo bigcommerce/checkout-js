@@ -40,9 +40,15 @@ import { LoadingOverlay } from '@bigcommerce/checkout/ui';
 export interface CreditCardPaymentMethodProps {
     cardFieldset?: ReactNode;
     cardValidationSchema?: ObjectSchema;
+    // The card choice to start from, as onCardChoiceChange reports it. For a form mounted
+    // again, so the shopper's choice is kept
+    initialInstrumentId?: string;
     isInitializing?: boolean;
     isUsingMultiShipping?: boolean;
     storedCardValidationSchema?: ObjectSchema;
+    // Reports the card choice: a stored card's id, '' for a new card, or undefined while the
+    // default card is used
+    onCardChoiceChange?(instrumentId?: string): void;
     initializePayment(
         options: PaymentInitializeOptions,
         selectedInstrument?: CardInstrument,
@@ -76,10 +82,6 @@ export type CreditCardPaymentMethodValues = CreditCardFieldsetValues | CardInstr
 export const CreditCardPaymentMethodComponent = (
     props: CreditCardPaymentMethodProps & PaymentMethodProps,
 ): ReactElement => {
-    const [state, setState] = useState<CreditCardPaymentMethodState>({
-        isAddingNewCard: false,
-    });
-
     const filterInstruments = memoizeOne(
         (instruments: PaymentInstrument[] = []): CardInstrument[] =>
             instruments.filter(isCardInstrument),
@@ -123,6 +125,39 @@ export const CreditCardPaymentMethodComponent = (
                 isInstrumentFeatureAvailableFlag && instruments.length > 0,
         };
     };
+
+    const getInitialState = (): CreditCardPaymentMethodState => {
+        const { initialInstrumentId } = props;
+
+        if (initialInstrumentId === undefined) {
+            return { isAddingNewCard: false };
+        }
+
+        const {
+            instruments: initialInstruments,
+            shouldShowInstrumentFieldset: initialShouldShowInstrumentFieldset,
+        } = getCreditCardPaymentMethodDerivedProps();
+
+        if (!initialShouldShowInstrumentFieldset) {
+            return { isAddingNewCard: false };
+        }
+
+        if (initialInstrumentId === '') {
+            return { isAddingNewCard: true };
+        }
+
+        return find(initialInstruments, { bigpayToken: initialInstrumentId })
+            ? { isAddingNewCard: false, selectedInstrumentId: initialInstrumentId }
+            : { isAddingNewCard: false };
+    };
+
+    const [state, setState] = useState<CreditCardPaymentMethodState>(getInitialState);
+
+    useEffect(() => {
+        const { onCardChoiceChange } = props;
+
+        onCardChoiceChange?.(state.isAddingNewCard ? '' : state.selectedInstrumentId);
+    }, [state.isAddingNewCard, state.selectedInstrumentId]);
 
     const getDefaultInstrumentId = (): string | undefined => {
         const { isAddingNewCard } = state;
