@@ -142,22 +142,6 @@ describe('stripeLinkAuthFilter', () => {
             ).toEqual([stripeOcsCheckoutSession]);
         });
 
-        it('keeps only Stripe BCP checkout_session method when currency is selected and a Stripe BCP checkout_session method exists', () => {
-            const stripeBcpCheckoutSession = {
-                ...getPaymentMethod(),
-                id: 'checkout_session',
-                gateway: PaymentMethodId.StripeBCP,
-            };
-            const methods = [stripeBcpCheckoutSession, otherMethod];
-
-            expect(
-                stripeMethodsFiltering.apply(methods, {
-                    ...context,
-                    paymentProviderCustomer: { isCustomerCurrencySelected: true },
-                }),
-            ).toEqual([stripeBcpCheckoutSession]);
-        });
-
         it('falls back to the original methods when currency is selected but no Stripe OCS checkout_session is available', () => {
             const methods = [otherMethod];
 

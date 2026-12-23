@@ -24,8 +24,7 @@ const stripeMethodsFiltering: PaymentMethodFilter = {
             const stripePaymentMethod = filteredMethods.filter(
                 (method) =>
                     method.id === 'checkout_session' &&
-                    (method.gateway === PaymentMethodId.StripeOCS ||
-                        method.gateway === PaymentMethodId.StripeBCP),
+                    method.gateway === PaymentMethodId.StripeOCS,
             );
 
             filteredMethods = stripePaymentMethod.length ? stripePaymentMethod : filteredMethods;

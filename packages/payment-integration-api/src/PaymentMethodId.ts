@@ -66,7 +66,6 @@ enum PaymentMethodId {
     StripeV3 = 'stripev3',
     StripeUPE = 'stripeupe',
     StripeOCS = 'stripeocs',
-    StripeBCP = 'sbcpayments',
     WorldpayAccess = 'worldpayaccess',
     WorldpayAccessGooglePay = 'googlepayworldpayaccess',
     WorldpayAccessOpenBanking = 'open_banking',
