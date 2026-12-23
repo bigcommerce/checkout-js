@@ -21,15 +21,17 @@ import { type CreditCardPaymentMethodValues } from '@bigcommerce/checkout/credit
 import { createLocaleContext } from '@bigcommerce/checkout/locale';
 import { type PaymentMethodProps } from '@bigcommerce/checkout/payment-integration-api';
 import {
+    getCardInstrument,
     getCart,
     getCheckout,
     getConsignment,
     getCustomer,
+    getInstruments,
     getPaymentFormServiceMock,
     getPaymentMethod,
     getStoreConfig,
 } from '@bigcommerce/checkout/test-mocks';
-import { render, screen, waitFor } from '@bigcommerce/checkout/test-utils';
+import { act, fireEvent, render, screen, waitFor } from '@bigcommerce/checkout/test-utils';
 
 import BigCommercePaymentsCreditCardsPaymentMethod from './BigCommercePaymentsCreditCardsPaymentMethod';
 
@@ -454,5 +456,245 @@ describe('BigCommercePaymentsCreditCardPaymentMethod', () => {
         render(<PaymentMethodTest {...defaultProps} />);
 
         expect(screen.queryByTestId('account-instrument-fieldset')).not.toBeInTheDocument();
+    });
+
+    describe('when the shopper chooses a currency', () => {
+        const getMethodWithOffer = (isSelected: boolean): PaymentMethod => ({
+            ...method,
+            config: { ...method.config, isHostedFormEnabled: true },
+            initializationData: {
+                ...method.initializationData,
+                shopperCurrencyOffer: {
+                    currency: 'EUR',
+                    exchangeRate: '0.92',
+                    fxId: 'fx-id',
+                    expiryTime: '2026-12-31T00:00:00Z',
+                    countryCode: 'DE',
+                    isSelected,
+                    hasShopperChoice: isSelected,
+                },
+            },
+        });
+
+        const completeLoad = (callIndex: number) => {
+            const options = (checkoutService.initializePayment as jest.Mock).mock.calls[
+                callIndex
+            ][0];
+
+            act(() => {
+                options.bigcommerce_payments_creditcards.onLoadComplete();
+            });
+        };
+
+        const getOverlays = () => document.querySelectorAll('.loadingOverlay');
+
+        it('re-initializes the card fields in the chosen currency', async () => {
+            const props = { ...defaultProps, method: getMethodWithOffer(false) };
+            const { rerender } = render(<PaymentMethodTest {...props} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1));
+            expect(checkoutService.deinitializePayment).not.toHaveBeenCalled();
+
+            rerender(<PaymentMethodTest {...props} method={getMethodWithOffer(true)} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2));
+            expect(checkoutService.deinitializePayment).toHaveBeenCalledTimes(1);
+            expect(
+                (checkoutService.deinitializePayment as jest.Mock).mock.invocationCallOrder[0],
+            ).toBeLessThan(
+                (checkoutService.initializePayment as jest.Mock).mock.invocationCallOrder[1],
+            );
+        });
+
+        it('does not re-initialize the card fields when the currency is unchanged', async () => {
+            const props = { ...defaultProps, method: getMethodWithOffer(true) };
+            const { rerender } = render(<PaymentMethodTest {...props} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1));
+
+            rerender(<PaymentMethodTest {...props} method={getMethodWithOffer(true)} />);
+            await new Promise((resolve) => process.nextTick(resolve));
+
+            expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1);
+            expect(checkoutService.deinitializePayment).not.toHaveBeenCalled();
+        });
+
+        it('shows the loading overlay again until the card fields reload', async () => {
+            const props = { ...defaultProps, method: getMethodWithOffer(false) };
+            const { rerender } = render(<PaymentMethodTest {...props} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1));
+            completeLoad(0);
+            expect(getOverlays()).toHaveLength(0);
+
+            rerender(<PaymentMethodTest {...props} method={getMethodWithOffer(true)} />);
+
+            expect(getOverlays()).toHaveLength(1);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2));
+            completeLoad(1);
+            expect(getOverlays()).toHaveLength(0);
+        });
+
+        it('keeps the loading overlay when a load started before the currency change completes', async () => {
+            const props = { ...defaultProps, method: getMethodWithOffer(false) };
+            const { rerender } = render(<PaymentMethodTest {...props} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1));
+
+            // The currency changes while the first load is still running
+            rerender(<PaymentMethodTest {...props} method={getMethodWithOffer(true)} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2));
+
+            completeLoad(0);
+            expect(getOverlays()).toHaveLength(1);
+
+            completeLoad(1);
+            expect(getOverlays()).toHaveLength(0);
+        });
+
+        it('keeps the loading overlay when the earlier load completes before the new form asks for its load', async () => {
+            const props = { ...defaultProps, method: getMethodWithOffer(false) };
+            const { rerender } = render(<PaymentMethodTest {...props} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1));
+
+            rerender(<PaymentMethodTest {...props} method={getMethodWithOffer(true)} />);
+
+            // The first load finishes while the new form is still preparing its options
+            expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1);
+            completeLoad(0);
+            expect(getOverlays()).toHaveLength(1);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2));
+            expect(getOverlays()).toHaveLength(1);
+
+            completeLoad(1);
+            expect(getOverlays()).toHaveLength(0);
+        });
+
+        describe('with stored cards', () => {
+            const getMethodWithVaulting = (isSelected: boolean): PaymentMethod => {
+                const methodWithOffer = getMethodWithOffer(isSelected);
+
+                return {
+                    ...methodWithOffer,
+                    config: { ...methodWithOffer.config, isVaultingEnabled: true },
+                };
+            };
+
+            beforeEach(() => {
+                jest.spyOn(checkoutState.data, 'getInstruments').mockReturnValue([
+                    { ...getCardInstrument(), bigpayToken: '123', brand: 'visa' },
+                    {
+                        ...getCardInstrument(),
+                        bigpayToken: '456',
+                        brand: 'visa',
+                        defaultInstrument: false,
+                        last4: '1111',
+                    },
+                ]);
+            });
+
+            it('keeps the stored card the shopper chose when the currency changes', async () => {
+                const props = { ...defaultProps, method: getMethodWithVaulting(false) };
+                const { rerender } = render(<PaymentMethodTest {...props} />);
+
+                await waitFor(() =>
+                    expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1),
+                );
+
+                fireEvent.click(screen.getByTestId('instrument-select'));
+                fireEvent.click(screen.getByText('Visa ending in 1111'));
+
+                rerender(<PaymentMethodTest {...props} method={getMethodWithVaulting(true)} />);
+
+                await screen.findByText('Visa ending in 1111');
+                expect(screen.queryByText('Visa ending in 4321')).not.toBeInTheDocument();
+            });
+
+            it('keeps the default card when the currency changes before the shopper chooses', async () => {
+                // The payment form has not received the selected card yet
+                jest.spyOn(paymentForm, 'getFieldValue').mockReturnValue('');
+
+                const props = { ...defaultProps, method: getMethodWithVaulting(false) };
+                const { rerender } = render(<PaymentMethodTest {...props} />);
+
+                await waitFor(() =>
+                    expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1),
+                );
+
+                rerender(<PaymentMethodTest {...props} method={getMethodWithVaulting(true)} />);
+
+                await waitFor(() =>
+                    expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2),
+                );
+                expect(screen.getByText('Visa ending in 4321')).toBeInTheDocument();
+            });
+        });
+
+        it('does not load the card fields for a form that unmounted while preparing its options', async () => {
+            const props = { ...defaultProps, method: getMethodWithOffer(false) };
+            const { rerender } = render(<PaymentMethodTest {...props} />);
+
+            // The currency changes before the first form has asked for its load
+            expect(checkoutService.initializePayment).not.toHaveBeenCalled();
+            rerender(<PaymentMethodTest {...props} method={getMethodWithOffer(true)} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1));
+            await new Promise((resolve) => process.nextTick(resolve));
+
+            expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1);
+
+            completeLoad(0);
+            expect(getOverlays()).toHaveLength(0);
+        });
+
+        it('does not load the card fields for a form that unmounted while switching the stored card', async () => {
+            let finishDeinitialize: () => void = noop;
+            const getMethodWithVaulting = (isSelected: boolean): PaymentMethod => {
+                const methodWithOffer = getMethodWithOffer(isSelected);
+
+                return {
+                    ...methodWithOffer,
+                    config: { ...methodWithOffer.config, isVaultingEnabled: true },
+                };
+            };
+
+            jest.spyOn(checkoutState.data, 'getInstruments').mockReturnValue(getInstruments());
+
+            const props = { ...defaultProps, method: getMethodWithVaulting(false) };
+            const { rerender } = render(<PaymentMethodTest {...props} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(1));
+            completeLoad(0);
+
+            jest.spyOn(checkoutService, 'deinitializePayment').mockReturnValueOnce(
+                new Promise((resolve) => {
+                    finishDeinitialize = () => resolve(checkoutState);
+                }),
+            );
+
+            // The first form starts to switch to a new card and waits for the fields to close
+            fireEvent.click(screen.getByTestId('instrument-select'));
+            fireEvent.click(screen.getByTestId('instrument-select-option-use-new'));
+
+            expect(checkoutService.deinitializePayment).toHaveBeenCalledTimes(1);
+
+            rerender(<PaymentMethodTest {...props} method={getMethodWithVaulting(true)} />);
+
+            await waitFor(() => expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2));
+
+            await act(async () => {
+                finishDeinitialize();
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+
+            expect(checkoutService.initializePayment).toHaveBeenCalledTimes(2);
+
+            completeLoad(1);
+            expect(getOverlays()).toHaveLength(0);
+        });
     });
 });
