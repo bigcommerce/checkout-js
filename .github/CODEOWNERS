@@ -28,6 +28,7 @@ package-lock.json @bigcommerce/team-checkout @bigcommerce/team-integrations @big
 /packages/bluesnap-direct-integration @bigcommerce/team-integrations
 /packages/squarev2-integration @bigcommerce/team-integrations
 /packages/td-bank-integration @bigcommerce/team-integrations
+/packages/stripe-bcp-integration @bigcommerce/team-integrations
 /packages/stripe-integration @bigcommerce/team-integrations
 /packages/stripe-utils @bigcommerce/team-integrations
 /packages/klarna-integration @bigcommerce/team-integrations
