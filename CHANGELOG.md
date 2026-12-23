@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.944.3](https://github.com/bigcommerce/checkout-js/compare/v1.944.2...v1.944.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **payment:** PI-5727 [FE] [Google Pay] bump sdk version ([#3533](https://github.com/bigcommerce/checkout-js/issues/3533)) ([b9007a8](https://github.com/bigcommerce/checkout-js/commit/b9007a88296291e591e439474c27e4af306fd4dd))
+
 ### [1.944.2](https://github.com/bigcommerce/checkout-js/compare/v1.944.1...v1.944.2) (2026-12-23)
 
 
