@@ -21,15 +21,9 @@ export const useBigCommercePaymentsFastlaneInstruments = () => {
         paymentForm.setFieldValue('instrumentId', instrument.bigpayToken);
     };
 
-    const handleClearSelectedInstrument = (): void => {
-        setSelectedInstrument(undefined);
-        paymentForm.setFieldValue('instrumentId', '');
-    };
-
     return {
         instruments: paypalFastlaneCustomer.instruments || [],
         handleSelectInstrument,
-        handleClearSelectedInstrument,
         selectedInstrument,
     };
 };

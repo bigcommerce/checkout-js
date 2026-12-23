@@ -18,8 +18,6 @@ import React, { type FunctionComponent, useCallback, useEffect, useRef } from 'r
 import { InstrumentDeclinedError } from '@bigcommerce/checkout/error-handling-utils';
 import { type PaymentMethodProps } from '@bigcommerce/checkout/payment-integration-api';
 
-import getSelectedShopperCurrency from '../getSelectedShopperCurrency';
-
 type BigCommercePaymentsProvidersPaymentInitializeOptions =
     BigCommercePaymentsAlternativeMethodsPaymentInitializeOptions &
         BigCommercePaymentsCreditCardsPaymentInitializeOptions &
@@ -43,7 +41,6 @@ const BigCommercePaymentsPaymentMethodComponent: FunctionComponent<
 > = ({
     method,
     checkoutService,
-    checkoutState,
     paymentForm,
     onUnhandledError,
     providerOptionsKey,
@@ -190,22 +187,13 @@ const BigCommercePaymentsPaymentMethodComponent: FunctionComponent<
         }
     };
 
-    // The PayPal SDK is loaded in the currency the shopper pays in, so a currency
-    // choice made after the buttons rendered re-initializes them in that currency
-    const shopperCurrency = getSelectedShopperCurrency(method, checkoutState);
-
     useEffect(() => {
         void initializePayment();
 
         return () => {
-            // Deinitialization closes the button, so the next initialization has to render it again
-            hasPayPalButton.current = false;
-            renderButtonRef.current = null;
-            buttonActionsRef.current = null;
-
             void deinitializePayment();
         };
-    }, [shopperCurrency]);
+    }, []);
 
     return children ? <>{children}</> : <></>;
 };

@@ -11,8 +11,6 @@ import {
 import { FormContext, LoadingOverlay } from '@bigcommerce/checkout/ui';
 import { isErrorWithTranslationKey } from '@bigcommerce/checkout/utility';
 
-import getSelectedShopperCurrency from '../getSelectedShopperCurrency';
-
 import BigCommercePaymentsFastlaneForm from './components/BigCommercePaymentsFastlaneForm';
 
 import './BigCommercePaymentsFastlanePaymentMethod.scss';
@@ -22,7 +20,7 @@ export interface BigCommercePaymentsFastlaneCardComponentRef {
     showPayPalCardSelector?: () => Promise<CardInstrument | undefined>;
 }
 
-const BigCommercePaymentsFastlane: FunctionComponent<PaymentMethodProps> = ({
+const BigCommercePaymentsFastlanePaymentMethod: FunctionComponent<PaymentMethodProps> = ({
     method,
     checkoutService,
     checkoutState,
@@ -136,15 +134,6 @@ const BigCommercePaymentsFastlane: FunctionComponent<PaymentMethodProps> = ({
         </FormContext.Provider>
     );
 };
-
-// Fastlane is loaded in the currency the shopper pays in, and its card form can not change it,
-// so a currency choice made after it rendered starts it over in that currency
-const BigCommercePaymentsFastlanePaymentMethod: FunctionComponent<PaymentMethodProps> = (props) => (
-    <BigCommercePaymentsFastlane
-        key={getSelectedShopperCurrency(props.method, props.checkoutState) ?? 'cart-currency'}
-        {...props}
-    />
-);
 
 export default toResolvableComponent<PaymentMethodProps, PaymentMethodResolveId>(
     BigCommercePaymentsFastlanePaymentMethod,
