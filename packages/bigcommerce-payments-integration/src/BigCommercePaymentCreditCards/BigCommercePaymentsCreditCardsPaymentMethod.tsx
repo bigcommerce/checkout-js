@@ -5,7 +5,7 @@ import React, {
     type FunctionComponent,
     type ReactNode,
     useCallback,
-    useLayoutEffect,
+    useEffect,
     useRef,
     useState,
 } from 'react';
@@ -25,6 +25,7 @@ import {
     CreditCardCustomerCodeField,
     CreditCardInputStylesType,
     getCreditCardInputStyles,
+    isCardInstrument,
     isInstrumentCardCodeRequiredSelector,
     isInstrumentCardNumberRequiredSelector,
 } from '@bigcommerce/checkout/instrument-utils';
@@ -38,40 +39,21 @@ import { LoadingOverlay } from '@bigcommerce/checkout/ui';
 const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMethodProps> = (
     props,
 ) => {
-    const { checkoutService, checkoutState, paymentForm, language, method } = props;
+    const { checkoutService, checkoutState, paymentForm, language, method, onUnhandledError } =
+        props;
 
     const { cardCode, showCardHolderName, isHostedFormEnabled, requireCustomerCode } =
         method.config;
 
-    // The card fields are loaded in the currency the shopper pays in, so a currency
-    // choice made after they rendered re-initializes them in that currency
     const offer = getShopperCurrencyOffer(method);
-    const shopperCurrencyKey = offer?.isSelected ? offer.currency : 'cart-currency';
+    const shopperCurrency = offer?.isSelected ? offer.currency : undefined;
 
     const [focusedFieldType, setFocusedFieldType] = useState<string>();
     const [isLoading, setIsLoading] = useState<boolean>(true);
-    const [loadedCurrencyKey, setLoadedCurrencyKey] = useState(shopperCurrencyKey);
-    // The card form keeps the shopper's card choice and loses it when it remounts, so it
-    // reports the choice here and the remounted form starts from it
-    const [cardChoice, setCardChoice] = useState<string>();
-    // Loads run one after another, so a load started before the currency changed finishes
-    // before the next one starts: only the latest load may hide the overlay
+    const loadedCurrencyRef = useRef(shopperCurrency);
+    const loadedInstrumentRef = useRef<CardInstrument>();
+    // Loads can overlap (a card and a currency change): only the latest one counts
     const latestLoadIdRef = useRef(0);
-    // The currency of the card form that is mounted now
-    const mountedCurrencyKeyRef = useRef(shopperCurrencyKey);
-
-    // The card fields remount in the new currency, so show the overlay until they load again
-    if (loadedCurrencyKey !== shopperCurrencyKey) {
-        setLoadedCurrencyKey(shopperCurrencyKey);
-        setIsLoading(true);
-    }
-
-    // A layout effect, so it is set before the new form's own effects ask for a load
-    useLayoutEffect(() => {
-        mountedCurrencyKeyRef.current = shopperCurrencyKey;
-        // Loads started for the previous currency must not hide the overlay any more
-        latestLoadIdRef.current += 1;
-    }, [shopperCurrencyKey]);
 
     const { setFieldTouched, setFieldValue, setSubmitted, submitForm } = paymentForm;
     const isInstrumentCardCodeRequiredProp = isInstrumentCardCodeRequiredSelector(checkoutState);
@@ -286,41 +268,104 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
     const initializeBigCommercePaymentsCreditCardPayment: CreditCardPaymentMethodProps['initializePayment'] =
         useCallback(
             async (options, selectedInstrument) => {
-                const form = isHostedFormEnabled
-                    ? await getHostedFormOptions(selectedInstrument)
-                    : undefined;
-
-                // A form unmounted by a currency change must not load its fields
-                if (mountedCurrencyKeyRef.current !== shopperCurrencyKey) {
-                    return checkoutService.getState();
-                }
-
                 latestLoadIdRef.current += 1;
 
                 const loadId = latestLoadIdRef.current;
 
-                return initializePayment({
-                    ...options,
-                    integrations: [createBigCommercePaymentsCreditCardsPaymentStrategy],
-                    bigcommerce_payments_creditcards: {
-                        form,
-                        onLoadComplete: () => {
-                            if (loadId === latestLoadIdRef.current) {
-                                setIsLoading(false);
-                            }
+                loadedInstrumentRef.current = selectedInstrument;
+
+                const form = isHostedFormEnabled
+                    ? await getHostedFormOptions(selectedInstrument)
+                    : undefined;
+
+                // A newer load started, or the form unmounted, while the options were prepared
+                if (loadId !== latestLoadIdRef.current) {
+                    return checkoutService.getState();
+                }
+
+                const initialize = () =>
+                    initializePayment({
+                        ...options,
+                        integrations: [createBigCommercePaymentsCreditCardsPaymentStrategy],
+                        bigcommerce_payments_creditcards: {
+                            form,
+                            onLoadComplete: () => {
+                                if (loadId === latestLoadIdRef.current) {
+                                    setIsLoading(false);
+                                }
+                            },
                         },
-                    },
-                });
+                    });
+
+                if (loadId === 1) {
+                    return initialize();
+                }
+
+                // checkout-sdk ignores the initialization of a method that is already initialized.
+                // It runs these two one after another, so no other load can get in between
+                const [, state] = await Promise.all([
+                    checkoutService.deinitializePayment(options),
+                    initialize(),
+                ]);
+
+                return state;
             },
-            [checkoutService, getHostedFormOptions, initializePayment, shopperCurrencyKey],
+            [checkoutService, getHostedFormOptions, initializePayment, isHostedFormEnabled],
         );
+
+    const getSelectedInstrument = (): CardInstrument | undefined => {
+        const instrumentId = paymentForm.getFieldValue<string>('instrumentId');
+        const instruments = checkoutState.data.getInstruments(method) ?? [];
+
+        // The payment form has no stored card while a new one is used, or before it is set
+        return (
+            instruments
+                .filter(isCardInstrument)
+                .find(({ bigpayToken }) => bigpayToken === instrumentId) ??
+            loadedInstrumentRef.current
+        );
+    };
+
+    // The card fields are loaded in the currency the shopper pays in, so a currency
+    // choice made after they rendered loads them again in that currency
+    useEffect(() => {
+        if (loadedCurrencyRef.current === shopperCurrency) {
+            return;
+        }
+
+        loadedCurrencyRef.current = shopperCurrency;
+
+        const reloadCardFields = async () => {
+            setIsLoading(true);
+
+            try {
+                await initializeBigCommercePaymentsCreditCardPayment(
+                    { gatewayId: method.gateway, methodId: method.id },
+                    getSelectedInstrument(),
+                );
+            } catch (error) {
+                if (error instanceof Error) {
+                    onUnhandledError(error);
+                }
+            }
+        };
+
+        void reloadCardFields();
+    }, [shopperCurrency]);
+
+    useEffect(
+        () => () => {
+            // A load that is still preparing its options must not start after the unmount
+            latestLoadIdRef.current += 1;
+        },
+        [],
+    );
 
     // Info: isHostedFormEnabled is an option in store config which responsible for switching BigCommercePayments Credit Card form
     // rendering between Hosted Form and default BC fields (non-hosted)
     return isHostedFormEnabled ? (
         <LoadingOverlay isLoading={isLoading}>
             <CreditCardPaymentMethodComponent
-                key={shopperCurrencyKey}
                 {...props}
                 cardFieldset={
                     <HostedCreditCardFieldset
@@ -340,9 +385,7 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
                 deinitializePayment={checkoutService.deinitializePayment}
                 getHostedFormOptions={getHostedFormOptions}
                 getStoredCardValidationFieldset={getHostedStoredCardValidationFieldset}
-                initialInstrumentId={cardChoice}
                 initializePayment={initializeBigCommercePaymentsCreditCardPayment}
-                onCardChoiceChange={setCardChoice}
                 storedCardValidationSchema={getHostedInstrumentValidationSchema({
                     language,
                     isCardExpiryRequired: true,
@@ -351,12 +394,9 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
         </LoadingOverlay>
     ) : (
         <CreditCardPaymentMethodComponent
-            key={shopperCurrencyKey}
             {...props}
             deinitializePayment={checkoutService.deinitializePayment}
-            initialInstrumentId={cardChoice}
             initializePayment={initializeBigCommercePaymentsCreditCardPayment}
-            onCardChoiceChange={setCardChoice}
         />
     );
 };
