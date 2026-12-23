@@ -120,6 +120,7 @@ body.klarna-payments-fso-open {
 }
 
 .submitButtonContainer {
+    isolation: isolate;
     margin-left: 0;
     width: 100%;
 }
