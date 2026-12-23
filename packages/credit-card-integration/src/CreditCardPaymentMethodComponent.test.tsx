@@ -33,7 +33,12 @@ import {
     getPaymentMethod,
     getStoreConfig,
 } from '@bigcommerce/checkout/test-mocks';
-import { renderWithoutWrapper as render, screen, waitFor } from '@bigcommerce/checkout/test-utils';
+import {
+    fireEvent,
+    renderWithoutWrapper as render,
+    screen,
+    waitFor,
+} from '@bigcommerce/checkout/test-utils';
 
 import {
     type CreditCardPaymentMethodProps,
@@ -280,6 +285,104 @@ describe('CreditCardPaymentMethod', () => {
             expect(Object.keys(schema.describe().fields)).toEqual(
                 Object.keys(expectedSchema.describe().fields),
             );
+        });
+
+        describe('when the form starts from a card choice', () => {
+            const defaultCard = { ...getCardInstrument(), bigpayToken: '123', brand: 'visa' };
+            const otherCard = {
+                ...getCardInstrument(),
+                bigpayToken: '456',
+                brand: 'visa',
+                defaultInstrument: false,
+                last4: '1111',
+            };
+
+            beforeEach(() => {
+                jest.spyOn(checkoutState.data, 'getInstruments').mockReturnValue([
+                    defaultCard,
+                    otherCard,
+                ]);
+            });
+
+            it('selects the stored card it is given', async () => {
+                render(
+                    <CreditCardPaymentMethodTest
+                        {...defaultProps}
+                        initialInstrumentId="456"
+                        method={vaultedMethod}
+                    />,
+                );
+
+                await waitFor(() => {
+                    expect(defaultProps.initializePayment).toHaveBeenCalledWith(
+                        expect.any(Object),
+                        otherCard,
+                    );
+                });
+                expect(screen.getByText('Visa ending in 1111')).toBeInTheDocument();
+            });
+
+            it('shows the new card form when it is given an empty choice', async () => {
+                render(
+                    <CreditCardPaymentMethodTest
+                        {...defaultProps}
+                        initialInstrumentId=""
+                        method={vaultedMethod}
+                    />,
+                );
+
+                await waitFor(() => {
+                    expect(defaultProps.initializePayment).toHaveBeenCalledWith(
+                        expect.any(Object),
+                        undefined,
+                    );
+                });
+                expect(
+                    screen.getByRole('textbox', { name: 'Credit Card Number' }),
+                ).toBeInTheDocument();
+            });
+
+            it('reports the card choice the shopper makes', async () => {
+                const onCardChoiceChange = jest.fn();
+
+                render(
+                    <CreditCardPaymentMethodTest
+                        {...defaultProps}
+                        method={vaultedMethod}
+                        onCardChoiceChange={onCardChoiceChange}
+                    />,
+                );
+
+                // The default card is used until the shopper chooses
+                await waitFor(() => expect(onCardChoiceChange).toHaveBeenCalledWith(undefined));
+
+                fireEvent.click(screen.getByTestId('instrument-select'));
+                fireEvent.click(screen.getByText('Visa ending in 1111'));
+
+                expect(onCardChoiceChange).toHaveBeenLastCalledWith('456');
+
+                // The menu stays open in the test
+                fireEvent.click(screen.getByTestId('instrument-select-option-use-new'));
+
+                expect(onCardChoiceChange).toHaveBeenLastCalledWith('');
+            });
+
+            it('selects the default card when the card it is given is not stored', async () => {
+                render(
+                    <CreditCardPaymentMethodTest
+                        {...defaultProps}
+                        initialInstrumentId="999"
+                        method={vaultedMethod}
+                    />,
+                );
+
+                await waitFor(() => {
+                    expect(defaultProps.initializePayment).toHaveBeenCalledWith(
+                        expect.any(Object),
+                        defaultCard,
+                    );
+                });
+            });
         });
 
         it('does not show instruments fieldset when there are no stored instruments', () => {
