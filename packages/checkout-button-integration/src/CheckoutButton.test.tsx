@@ -34,7 +34,8 @@ describe('CheckoutButton', () => {
             methodId: 'foobar',
             foobar: {
                 container: 'button-container',
-                onUnhandledError: defaultProps.onUnhandledError,
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+                onUnhandledError: expect.any(Function),
             },
         });
     });
@@ -71,7 +72,8 @@ describe('CheckoutButton', () => {
                 onReady: expect.any(Function),
                 // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
                 onEligibilityFailure: expect.any(Function),
-                onUnhandledError: defaultProps.onUnhandledError,
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+                onUnhandledError: expect.any(Function),
                 buttonStyling: {
                     color: 'black',
                     shape: 'rectangular',
@@ -91,6 +93,116 @@ describe('CheckoutButton', () => {
 
         expect(checkoutService.deinitializeCustomer).toHaveBeenCalledWith({
             methodId: 'foobar',
+        });
+    });
+
+    it('does not report initialization error if component was unmounted while initializing', async () => {
+        let rejectInitialize: (error: Error) => void = jest.fn();
+
+        jest.spyOn(checkoutService, 'initializeCustomer').mockReturnValue(
+            new Promise((_, reject) => {
+                rejectInitialize = reject;
+            }),
+        );
+        jest.spyOn(checkoutService, 'deinitializeCustomer').mockResolvedValue(
+            checkoutService.getState(),
+        );
+
+        const { unmount } = render(<CheckoutButton {...defaultProps} />);
+
+        unmount();
+        rejectInitialize(new Error('Unable to create sign-in button without valid container ID.'));
+
+        await new Promise((resolve) => process.nextTick(resolve));
+
+        expect(defaultProps.onUnhandledError).not.toHaveBeenCalled();
+    });
+
+    it('reports initialization error if component is still mounted', async () => {
+        const error = new Error('Something went wrong');
+
+        jest.spyOn(checkoutService, 'initializeCustomer').mockRejectedValue(error);
+
+        render(<CheckoutButton {...defaultProps} />);
+
+        await new Promise((resolve) => process.nextTick(resolve));
+
+        expect(defaultProps.onUnhandledError).toHaveBeenCalledWith(error);
+    });
+
+    describe('error callbacks passed to the strategy', () => {
+        interface StrategyOptions {
+            onError(error: Error): void;
+            onUnhandledError(error: Error): void;
+        }
+
+        const getInitializationOptions = (): StrategyOptions => {
+            const [[options]] = (checkoutService.initializeCustomer as jest.Mock).mock
+                .calls as Array<[{ foobar: StrategyOptions }]>;
+
+            return options.foobar;
+        };
+
+        beforeEach(() => {
+            jest.spyOn(checkoutService, 'initializeCustomer').mockResolvedValue(
+                checkoutService.getState(),
+            );
+            jest.spyOn(checkoutService, 'deinitializeCustomer').mockResolvedValue(
+                checkoutService.getState(),
+            );
+        });
+
+        it('forwards errors reported through onUnhandledError and onError while mounted', () => {
+            const onError = jest.fn();
+            const error = new Error('Something went wrong');
+
+            render(
+                <CheckoutButton {...defaultProps} additionalInitializationOptions={{ onError }} />,
+            );
+
+            getInitializationOptions().onUnhandledError(error);
+            getInitializationOptions().onError(error);
+
+            expect(defaultProps.onUnhandledError).toHaveBeenCalledWith(error);
+            expect(onError).toHaveBeenCalledWith(error);
+        });
+
+        it('ignores errors reported through onUnhandledError and onError after unmount', () => {
+            const onError = jest.fn();
+            const error = new Error('Unable to create sign-in button without valid container ID');
+
+            const { unmount } = render(
+                <CheckoutButton {...defaultProps} additionalInitializationOptions={{ onError }} />,
+            );
+
+            const options = getInitializationOptions();
+
+            unmount();
+
+            options.onUnhandledError(error);
+            options.onError(error);
+
+            expect(defaultProps.onUnhandledError).not.toHaveBeenCalled();
+            expect(onError).not.toHaveBeenCalled();
+        });
+
+        it('ignores errors reported through additional onUnhandledError after unmount', () => {
+            const onUnhandledError = jest.fn();
+
+            const { unmount } = render(
+                <CheckoutButton
+                    {...defaultProps}
+                    additionalInitializationOptions={{ onUnhandledError }}
+                />,
+            );
+
+            const options = getInitializationOptions();
+
+            unmount();
+
+            options.onUnhandledError(new Error('boom'));
+
+            expect(onUnhandledError).not.toHaveBeenCalled();
         });
     });
 });

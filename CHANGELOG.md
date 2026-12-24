@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.945.0](https://github.com/bigcommerce/checkout-js/compare/v1.944.3...v1.945.0) (2026-12-24)
+
+
+### Features
+
+* **payment:** add stripe-bcp-integration package scaffolding ([#3535](https://github.com/bigcommerce/checkout-js/issues/3535)) ([fcf1832](https://github.com/bigcommerce/checkout-js/commit/fcf18328e50843747ab4ed931a2e092578918ce3))
+
+### [1.944.3](https://github.com/bigcommerce/checkout-js/compare/v1.944.2...v1.944.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **payment:** PI-5727 [FE] [Google Pay] bump sdk version ([#3533](https://github.com/bigcommerce/checkout-js/issues/3533)) ([b9007a8](https://github.com/bigcommerce/checkout-js/commit/b9007a88296291e591e439474c27e4af306fd4dd))
+
+### [1.944.2](https://github.com/bigcommerce/checkout-js/compare/v1.944.1...v1.944.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **payment:** CHECKOUT-10610 Render address dropdown above payment buttons ([#3522](https://github.com/bigcommerce/checkout-js/issues/3522)) ([d526ba6](https://github.com/bigcommerce/checkout-js/commit/d526ba629369ff8428b71a5fc71d8fe05a75ca1a))
+* **payments:** PAYPAL-7460 Wallet buttons throw "Unable to create sign-in button without valid container ID" when shopper switches to Sign-in before buttons finish initializing ([#3511](https://github.com/bigcommerce/checkout-js/issues/3511)) ([21ad883](https://github.com/bigcommerce/checkout-js/commit/21ad883276211dd7157382594565be458fc0fb04))
+
 ### [1.944.1](https://github.com/bigcommerce/checkout-js/compare/v1.944.0...v1.944.1) (2026-12-22)
 
 
