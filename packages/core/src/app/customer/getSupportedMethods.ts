@@ -30,6 +30,7 @@ export const SUPPORTED_METHODS: string[] = [
     'googlepaypaypalcommerce',
     'googlepaytdonlinemart',
     'stripeocs',
+    'sbcpayments',
     'googlepaystripeocs',
     'googlepay_bigcommerce_payments',
 ];
