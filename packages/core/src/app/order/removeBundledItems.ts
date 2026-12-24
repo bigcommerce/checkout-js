@@ -1,5 +1,15 @@
 import { type DigitalItem, type LineItemMap, type PhysicalItem } from '@bigcommerce/checkout-sdk';
 
+// The order API sends `parentId` as a number even though the SDK types it as `string | null`, so
+// ids are compared as strings. The wide parameter types keep that conversion meaningful to the
+// type checker.
+function isSameId(
+    parentId: string | number | null | undefined,
+    id: string | number | null | undefined,
+): boolean {
+    return parentId !== undefined && parentId !== null && String(parentId) === String(id);
+}
+
 export function buildBundleItemsMapFromOrder(
     lineItems: LineItemMap,
     orderBundledItems: Pick<LineItemMap, 'physicalItems' | 'digitalItems'>,
@@ -20,12 +30,13 @@ export function buildBundleItemsMapFromOrder(
 
     const bundleItemsMap = new Map<string | number, Array<PhysicalItem | DigitalItem>>();
 
-    [...lineItems.physicalItems, ...lineItems.digitalItems].forEach((item) => {
-        if (item.options && item.options.length === 0) {
-            return [];
-        }
+    const orderBundledItemsList = [
+        ...orderBundledItems.physicalItems,
+        ...orderBundledItems.digitalItems,
+    ];
 
-        const children = (item.options ?? []).flatMap((option) => {
+    [...lineItems.physicalItems, ...lineItems.digitalItems].forEach((item) => {
+        const childrenByAttribute = (item.options ?? []).flatMap((option) => {
             if (!option.attributeId) {
                 return [];
             }
@@ -34,6 +45,16 @@ export function buildBundleItemsMapFromOrder(
 
             return bundledItem ? [bundledItem] : [];
         });
+
+        // Pick list items of the legacy (non-attribute) kind can come back with no option on the
+        // parent line item, so they can only be linked to it through their parent id.
+        const childrenByParentId = orderBundledItemsList.filter(
+            (bundledItem) =>
+                isSameId(bundledItem.parentId, item.id) &&
+                !childrenByAttribute.includes(bundledItem),
+        );
+
+        const children = [...childrenByAttribute, ...childrenByParentId];
 
         if (children.length > 0) {
             bundleItemsMap.set(String(item.id), children);
