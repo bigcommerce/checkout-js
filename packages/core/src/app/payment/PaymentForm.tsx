@@ -24,7 +24,11 @@ import {
     withLanguage,
     type WithLanguageProps,
 } from '@bigcommerce/checkout/locale';
-import { type PaymentFormValues } from '@bigcommerce/checkout/payment-integration-api';
+import {
+    isGooglePayHandleUnsuccessful3dsCheckExperimentOn,
+    isGooglePayPlaceOrderInModalExperimentOn,
+    type PaymentFormValues,
+} from '@bigcommerce/checkout/payment-integration-api';
 import { Fieldset, Form, FormContext, Legend } from '@bigcommerce/checkout/ui';
 import { B2BSessionStorage } from '@bigcommerce/checkout/utility';
 
@@ -44,8 +48,10 @@ import {
     getUniquePaymentMethodId,
     PaymentMethodId,
     PaymentMethodList,
+    PaymentMethodProviderType,
     useFallbackWhenMethodRemoved,
     usePoMethodDisabledReason,
+    useResetGooglePaySelectionAfterForget,
 } from './paymentMethod';
 import {
     PaymentMethodsRefreshAlert,
@@ -360,6 +366,24 @@ const PaymentMethodListFieldset: FunctionComponent<PaymentMethodListFieldsetProp
     const { setSubmitted } = useContext(FormContext);
     const { enhancedThemeV1 } = useThemeContext();
 
+    const {
+        selectedState: { checkoutSettings, payments },
+    } = useCheckout(({ data }) => ({
+        checkoutSettings: data.getConfig()?.checkoutSettings,
+        payments: data.getCheckout()?.payments,
+    }));
+
+    const hasGooglePayHostedPayment =
+        isGooglePayHandleUnsuccessful3dsCheckExperimentOn(checkoutSettings) &&
+        isGooglePayPlaceOrderInModalExperimentOn(methods) &&
+        Boolean(
+            payments?.some(
+                (payment) =>
+                    payment.providerType === PaymentMethodProviderType.Hosted &&
+                    payment.providerId.startsWith('googlepay'),
+            ),
+        );
+
     const handlePaymentMethodSelect = useCallback(
         (method: PaymentMethod) => {
             const updatedValues = {
@@ -388,6 +412,13 @@ const PaymentMethodListFieldset: FunctionComponent<PaymentMethodListFieldsetProp
     useFallbackWhenMethodRemoved(
         methods,
         values.paymentProviderRadio,
+        selectedMethodUniqueId,
+        (fallbackUniqueId) => setFieldValue('paymentProviderRadio', fallbackUniqueId),
+    );
+
+    useResetGooglePaySelectionAfterForget(
+        values.paymentProviderRadio,
+        hasGooglePayHostedPayment,
         selectedMethodUniqueId,
         (fallbackUniqueId) => setFieldValue('paymentProviderRadio', fallbackUniqueId),
     );

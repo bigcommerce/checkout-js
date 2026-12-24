@@ -23,6 +23,7 @@ export type { SpecificError } from './errors';
 export { getCountryData } from './CountryData';
 export { CaptureMessageComponent } from './CaptureMessageComponent';
 export { isGooglePayHandleUnsuccessful3dsCheckExperimentOn } from './isGooglePayHandleUnsuccessful3dsCheckExperimentOn';
+export { isGooglePayPlaceOrderInModalExperimentOn } from './isGooglePayPlaceOrderInModalExperimentOn';
 
 // export types separately
 export type { CountryData } from './CountryData';
