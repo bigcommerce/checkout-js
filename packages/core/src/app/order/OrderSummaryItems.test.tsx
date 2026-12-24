@@ -18,6 +18,7 @@ import {
 } from '../cart/lineItem.mock';
 import { getStoreConfig } from '../config/config.mock';
 
+import { getOrder } from './orders.mock';
 import OrderSummaryItems, {
     type OrderSummaryItemsProps,
     setBackorderDetailsExpanded,
@@ -314,6 +315,86 @@ describe('OrderSummaryItems', () => {
             expect(screen.getByTestId('cart-item-backorder-message')).toHaveTextContent(
                 'Ships in 5 days',
             );
+        });
+    });
+
+    describe('download links for digital pick list items', () => {
+        const EXPERIMENT = 'ORDERS-4358.show_download_links_for_digital_pick_list_items';
+        const downloadUrl = '/account.php?action=download_item&data=abc';
+
+        const items: OrderSummaryItemsProps['items'] = {
+            customItems: [],
+            physicalItems: [{ ...getPhysicalItem(), id: '666', options: [] }],
+            digitalItems: [],
+            giftCertificates: [],
+        };
+
+        const mockConfig = ({
+            isCustomCheckout,
+            experimentOn,
+        }: {
+            isCustomCheckout: boolean;
+            experimentOn: boolean;
+        }) => {
+            const config = getStoreConfig();
+
+            jest.spyOn(checkoutService.getState().data, 'getConfig').mockReturnValue({
+                ...config,
+                checkoutSettings: {
+                    ...config.checkoutSettings,
+                    isCustomCheckout,
+                    features: { ...config.checkoutSettings.features, [EXPERIMENT]: experimentOn },
+                },
+            });
+        };
+
+        beforeEach(() => {
+            jest.spyOn(checkoutService.getState().data, 'getOrder').mockReturnValue({
+                ...getOrder(),
+                bundledItems: {
+                    physicalItems: [],
+                    digitalItems: [
+                        {
+                            ...getDigitalItem(),
+                            id: '777',
+                            parentId: '666',
+                            downloadPageUrl: downloadUrl,
+                        },
+                    ],
+                },
+            });
+        });
+
+        it('shows the download link on the parent item when the experiment is on', () => {
+            mockConfig({ isCustomCheckout: false, experimentOn: true });
+
+            renderOrderSummaryItems({ displayLineItemsCount: true, items });
+
+            expect(screen.getByTestId('cart-item-digital-product-download')).toBeInTheDocument();
+            expect(screen.getByRole('link', { name: 'Go to Downloads' })).toHaveAttribute(
+                'href',
+                downloadUrl,
+            );
+        });
+
+        it('does not show the download link when the experiment is off', () => {
+            mockConfig({ isCustomCheckout: false, experimentOn: false });
+
+            renderOrderSummaryItems({ displayLineItemsCount: true, items });
+
+            expect(
+                screen.queryByTestId('cart-item-digital-product-download'),
+            ).not.toBeInTheDocument();
+        });
+
+        it('does not show the download link on a custom checkout even when the experiment is on', () => {
+            mockConfig({ isCustomCheckout: true, experimentOn: true });
+
+            renderOrderSummaryItems({ displayLineItemsCount: true, items });
+
+            expect(
+                screen.queryByTestId('cart-item-digital-product-download'),
+            ).not.toBeInTheDocument();
         });
     });
 

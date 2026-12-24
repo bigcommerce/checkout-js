@@ -19,6 +19,7 @@ import {
     isSmallScreen,
     Switch,
 } from '@bigcommerce/checkout/ui';
+import { isExperimentEnabledWithOptIn } from '@bigcommerce/checkout/utility';
 
 import getBackorderCount from './getBackorderCount';
 import getItemsCount from './getItemsCount';
@@ -120,18 +121,20 @@ const ProductList = ({
     collapsedLimit,
     showBackorderDetails,
     bundleItemsMap,
+    shouldShowBundledDownloadLinks,
 }: {
     items: LineItemMap;
     isExpanded: boolean;
     collapsedLimit: number;
     showBackorderDetails: boolean;
     bundleItemsMap?: Map<string | number, Array<PhysicalItem | DigitalItem>>;
+    shouldShowBundledDownloadLinks: boolean;
 }): ReactElement => {
     const summaryItems = [
         ...items.physicalItems
             .slice()
             .sort((a, b) => a.variantId - b.variantId)
-            .map((item) => mapFromPhysical(item, bundleItemsMap)),
+            .map((item) => mapFromPhysical(item, bundleItemsMap, shouldShowBundledDownloadLinks)),
         ...items.giftCertificates.slice().map(mapFromGiftCertificate),
         ...items.digitalItems
             .slice()
@@ -216,6 +219,11 @@ const OrderSummaryItems = ({
 
     const { nonBundledItems, bundleItemsMap } = getNonBundledItems(items, order?.bundledItems);
 
+    const shouldShowBundledDownloadLinks = isExperimentEnabledWithOptIn(
+        config?.checkoutSettings,
+        'ORDERS-4358.show_download_links_for_digital_pick_list_items',
+    );
+
     const collapsedLimit = isSmallScreen()
         ? COLLAPSED_ITEMS_LIMIT_SMALL_SCREEN
         : COLLAPSED_ITEMS_LIMIT;
@@ -246,6 +254,7 @@ const OrderSummaryItems = ({
                 collapsedLimit={collapsedLimit}
                 isExpanded={isExpanded}
                 items={nonBundledItems}
+                shouldShowBundledDownloadLinks={shouldShowBundledDownloadLinks}
                 showBackorderDetails={expandBackorderDetails}
             />
 
