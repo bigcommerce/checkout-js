@@ -13,7 +13,7 @@
       "outputs": ["{workspaceRoot}/coverage/packages/stripe-bcp-integration"],
       "options": {
         "jestConfig": "packages/stripe-bcp-integration/jest.config.js",
-        "passWithNoTests": true
+        "passWithNoTests": false
       }
     }
   },
