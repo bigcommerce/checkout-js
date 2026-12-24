@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.946.0](https://github.com/bigcommerce/checkout-js/compare/v1.945.0...v1.946.0) (2026-12-24)
+
+
+### Features
+
+* **payment:** add Stripe BCP payment method and Link button ([#3536](https://github.com/bigcommerce/checkout-js/issues/3536)) ([333df15](https://github.com/bigcommerce/checkout-js/commit/333df156da7969ef040e4aa62acbf0feee48cb21))
+
 ## [1.945.0](https://github.com/bigcommerce/checkout-js/compare/v1.944.3...v1.945.0) (2026-12-24)
 
 
