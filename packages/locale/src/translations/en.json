@@ -441,6 +441,7 @@
                 "connection_error": "We're experiencing difficulty processing your transaction. Please try again later.",
                 "duplicate_transaction": "This is a duplicate transaction. Please contact us to confirm your order. Do not try to pay again.",
                 "expired_card": "Your card has expired. Please try again with a valid card.",
+                "gateway_declined": "Your payment was declined. Please try again.",
                 "gateway_error": "Something went wrong on the server. Please try again at a later time.",
                 "general_error": "Error while processing payment request.",
                 "google_pay_try_other_card": "Select a different card or log out of Google Pay to try the payment again.",
