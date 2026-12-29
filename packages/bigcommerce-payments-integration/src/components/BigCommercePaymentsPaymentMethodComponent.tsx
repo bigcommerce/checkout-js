@@ -15,6 +15,7 @@ import {
 } from '@bigcommerce/checkout-sdk/integrations/bigcommerce-payments';
 import React, { type FunctionComponent, useCallback, useEffect, useRef } from 'react';
 
+import { getShopperCurrencyOffer } from '@bigcommerce/checkout/bigcommerce-payments-utils';
 import { InstrumentDeclinedError } from '@bigcommerce/checkout/error-handling-utils';
 import { type PaymentMethodProps } from '@bigcommerce/checkout/payment-integration-api';
 
@@ -187,13 +188,23 @@ const BigCommercePaymentsPaymentMethodComponent: FunctionComponent<
         }
     };
 
+    // The PayPal SDK is loaded in the currency the shopper pays in, so a currency
+    // choice made after the buttons rendered re-initializes them in that currency
+    const offer = getShopperCurrencyOffer(method);
+    const shopperCurrency = offer?.isSelected ? offer.currency : undefined;
+
     useEffect(() => {
         void initializePayment();
 
         return () => {
+            // Deinitialization closes the button, so the next initialization has to render it again
+            hasPayPalButton.current = false;
+            renderButtonRef.current = null;
+            buttonActionsRef.current = null;
+
             void deinitializePayment();
         };
-    }, []);
+    }, [shopperCurrency]);
 
     return children ? <>{children}</> : <></>;
 };

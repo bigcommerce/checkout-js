@@ -3,6 +3,7 @@ import {
     createCheckoutService,
     type HostedInstrument,
     type LanguageService,
+    type PaymentMethod,
 } from '@bigcommerce/checkout-sdk';
 import {
     createBigCommercePaymentsPaymentStrategy,
@@ -492,6 +493,124 @@ describe('BigCommercePaymentsPaymentMethodComponent', () => {
             expect(paymentFormMock.ensureBillingAddressSaved).not.toHaveBeenCalled();
             expect(validationReject).toHaveBeenCalled();
             expect(validationSuccess).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('when the shopper chooses a currency', () => {
+        const getMethodWithOffer = (isSelected: boolean): PaymentMethod => ({
+            ...props.method,
+            initializationData: {
+                ...props.method.initializationData,
+                shopperCurrencyOffer: {
+                    currency: 'EUR',
+                    exchangeRate: '0.92',
+                    fxId: 'fx-id',
+                    expiryTime: '2026-12-31T00:00:00Z',
+                    countryCode: 'DE',
+                    isSelected,
+                    hasShopperChoice: isSelected,
+                },
+            },
+        });
+
+        const flushButtonRendering = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+        let renderButtons: jest.Mock[];
+        let initializePayment: jest.SpyInstance;
+        let deinitializePayment: jest.SpyInstance;
+
+        beforeEach(() => {
+            renderButtons = [];
+
+            initializePayment = jest
+                .spyOn(checkoutService, 'initializePayment')
+                .mockImplementation((options) => {
+                    const renderButton = jest.fn();
+
+                    renderButtons.push(renderButton);
+                    options.bigcommerce_payments?.onInit?.(renderButton);
+
+                    return Promise.resolve(checkoutState);
+                });
+            deinitializePayment = jest
+                .spyOn(checkoutService, 'deinitializePayment')
+                .mockResolvedValue(checkoutState);
+
+            initializePayment.mockClear();
+            deinitializePayment.mockClear();
+        });
+
+        afterEach(() => {
+            initializePayment.mockRestore();
+            deinitializePayment.mockRestore();
+        });
+
+        it('re-initializes the payment method in the chosen currency', () => {
+            const { rerender } = render(
+                <BigCommercePaymentsPaymentMethodComponent
+                    {...props}
+                    method={getMethodWithOffer(false)}
+                />,
+            );
+
+            expect(initializePayment).toHaveBeenCalledTimes(1);
+            expect(deinitializePayment).not.toHaveBeenCalled();
+
+            rerender(
+                <BigCommercePaymentsPaymentMethodComponent
+                    {...props}
+                    method={getMethodWithOffer(true)}
+                />,
+            );
+
+            expect(deinitializePayment).toHaveBeenCalledTimes(1);
+            expect(initializePayment).toHaveBeenCalledTimes(2);
+            expect(deinitializePayment.mock.invocationCallOrder[0]).toBeLessThan(
+                initializePayment.mock.invocationCallOrder[1],
+            );
+        });
+
+        it('does not re-initialize the payment method when the currency is unchanged', () => {
+            const { rerender } = render(
+                <BigCommercePaymentsPaymentMethodComponent
+                    {...props}
+                    method={getMethodWithOffer(true)}
+                />,
+            );
+
+            rerender(
+                <BigCommercePaymentsPaymentMethodComponent
+                    {...props}
+                    method={getMethodWithOffer(true)}
+                />,
+            );
+
+            expect(initializePayment).toHaveBeenCalledTimes(1);
+            expect(deinitializePayment).not.toHaveBeenCalled();
+        });
+
+        it('renders the PayPal button again after re-initialization', async () => {
+            const renderComponent = (isSelected: boolean) => (
+                <BigCommercePaymentsPaymentMethodComponent
+                    {...props}
+                    method={getMethodWithOffer(isSelected)}
+                />
+            );
+
+            const { rerender } = render(renderComponent(false));
+
+            // The checkout state update after initialization re-renders the component
+            rerender(renderComponent(false));
+            await flushButtonRendering();
+
+            expect(renderButtons[0]).toHaveBeenCalledTimes(1);
+
+            rerender(renderComponent(true));
+            rerender(renderComponent(true));
+            await flushButtonRendering();
+
+            expect(renderButtons).toHaveLength(2);
+            expect(renderButtons[1]).toHaveBeenCalledTimes(1);
         });
     });
 });
