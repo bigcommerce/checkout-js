@@ -1,4 +1,8 @@
-import { createCheckoutService, createLanguageService } from '@bigcommerce/checkout-sdk';
+import {
+    createCheckoutService,
+    createLanguageService,
+    type PaymentMethod,
+} from '@bigcommerce/checkout-sdk';
 import { createBigCommercePaymentsFastlanePaymentStrategy } from '@bigcommerce/checkout-sdk/integrations/bigcommerce-payments';
 import React from 'react';
 
@@ -112,6 +116,108 @@ describe('BigCommercePaymentsFastlanePaymentMethod', () => {
 
         expect(deinitializePayment).toHaveBeenCalledWith({
             methodId: props.method.id,
+        });
+    });
+
+    describe('when the shopper chooses a currency', () => {
+        const getMethodWithOffer = (isSelected: boolean, exchangeRate = '0.79') => ({
+            ...method,
+            initializationData: {
+                ...method.initializationData,
+                shopperCurrencyOffer: {
+                    currency: 'GBP',
+                    exchangeRate,
+                    fxId: 'fx-id',
+                    expiryTime: '2026-12-31T00:00:00Z',
+                    countryCode: 'GB',
+                    isSelected,
+                    hasShopperChoice: isSelected,
+                },
+            },
+        });
+
+        const getComponent = (paymentMethod: PaymentMethod) => (
+            <PaymentFormProvider paymentForm={paymentForm}>
+                <BigCommercePaymentsFastlanePaymentMethod {...props} method={paymentMethod} />
+            </PaymentFormProvider>
+        );
+
+        let initializePayment: jest.SpyInstance;
+        let deinitializePayment: jest.SpyInstance;
+        let renderCardComponents: jest.Mock[];
+
+        beforeEach(() => {
+            renderCardComponents = [];
+            initializePayment = jest
+                .spyOn(checkoutService, 'initializePayment')
+                .mockImplementation((options) => {
+                    const renderCardComponent = jest.fn();
+
+                    renderCardComponents.push(renderCardComponent);
+                    options.bigcommerce_payments_fastlane?.onInit?.(renderCardComponent);
+
+                    return Promise.resolve(checkoutState);
+                });
+            deinitializePayment = jest
+                .spyOn(checkoutService, 'deinitializePayment')
+                .mockResolvedValue(checkoutState);
+
+            initializePayment.mockClear();
+            deinitializePayment.mockClear();
+        });
+
+        it('starts over when the currency changes, and again when it changes back', () => {
+            const view = render(getComponent(getMethodWithOffer(false)));
+
+            expect(initializePayment).toHaveBeenCalledTimes(1);
+
+            view.rerender(getComponent(getMethodWithOffer(true)));
+
+            expect(deinitializePayment).toHaveBeenCalledTimes(1);
+            expect(initializePayment).toHaveBeenCalledTimes(2);
+
+            view.rerender(getComponent(getMethodWithOffer(false)));
+
+            expect(deinitializePayment).toHaveBeenCalledTimes(2);
+            expect(initializePayment).toHaveBeenCalledTimes(3);
+        });
+
+        it('starts over when the currency of the PayPal method changes and fastlane has no offer data', () => {
+            const getPaymentMethod = jest
+                .spyOn(checkoutState.data, 'getPaymentMethod')
+                .mockReturnValue(getMethodWithOffer(false));
+            const view = render(getComponent(method));
+
+            getPaymentMethod.mockReturnValue(getMethodWithOffer(true));
+            view.rerender(getComponent(method));
+
+            expect(deinitializePayment).toHaveBeenCalledTimes(1);
+            expect(initializePayment).toHaveBeenCalledTimes(2);
+
+            getPaymentMethod.mockRestore();
+        });
+
+        it('renders only the card form of the new currency after the change', () => {
+            const view = render(getComponent(getMethodWithOffer(false)));
+
+            view.rerender(getComponent(getMethodWithOffer(false)));
+
+            expect(renderCardComponents[0]).toHaveBeenCalledTimes(1);
+
+            view.rerender(getComponent(getMethodWithOffer(true)));
+            view.rerender(getComponent(getMethodWithOffer(true)));
+
+            expect(renderCardComponents[0]).toHaveBeenCalledTimes(1);
+            expect(renderCardComponents[1]).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not start over when only the rate changes', () => {
+            const view = render(getComponent(getMethodWithOffer(true)));
+
+            view.rerender(getComponent(getMethodWithOffer(true, '0.8')));
+
+            expect(deinitializePayment).not.toHaveBeenCalled();
+            expect(initializePayment).toHaveBeenCalledTimes(1);
         });
     });
 });

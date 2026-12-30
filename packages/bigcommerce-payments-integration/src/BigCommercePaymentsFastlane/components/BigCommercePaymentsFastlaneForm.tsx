@@ -15,16 +15,38 @@ const BigCommercePaymentsFastlaneForm: FunctionComponent<BigCommercePaymentsFast
     renderPayPalCardComponent,
     showPayPalCardSelector,
 }) => {
-    const { instruments, handleSelectInstrument, selectedInstrument } =
-        useBigCommercePaymentsFastlaneInstruments();
+    const {
+        instruments,
+        handleSelectInstrument,
+        handleClearSelectedInstrument,
+        selectedInstrument,
+    } = useBigCommercePaymentsFastlaneInstruments();
 
     const shouldShowInstrumentsForm = instruments.length > 0;
 
+    // The cards are loaded again when Fastlane starts over in another currency:
+    // the token of a card from the previous load must not be submitted
+    const isSelectedInstrumentAvailable = instruments.some(
+        ({ bigpayToken }) => bigpayToken === selectedInstrument?.bigpayToken,
+    );
+
     useEffect(() => {
-        if (!selectedInstrument && instruments.length > 0) {
-            handleSelectInstrument(instruments[0]);
+        if (isSelectedInstrumentAvailable) {
+            return;
         }
-    }, [instruments, selectedInstrument, handleSelectInstrument]);
+
+        if (instruments.length > 0) {
+            handleSelectInstrument(instruments[0]);
+        } else if (selectedInstrument) {
+            handleClearSelectedInstrument();
+        }
+    }, [
+        instruments,
+        isSelectedInstrumentAvailable,
+        selectedInstrument,
+        handleSelectInstrument,
+        handleClearSelectedInstrument,
+    ]);
 
     return (
         <div className="paymentMethod paymentMethod--creditCard">
@@ -32,7 +54,11 @@ const BigCommercePaymentsFastlaneForm: FunctionComponent<BigCommercePaymentsFast
                 <BigCommercePaymentsFastlaneInstrumentsForm
                     handleSelectInstrument={handleSelectInstrument}
                     onChange={showPayPalCardSelector}
-                    selectedInstrument={selectedInstrument || instruments[0]}
+                    selectedInstrument={
+                        selectedInstrument && isSelectedInstrumentAvailable
+                            ? selectedInstrument
+                            : instruments[0]
+                    }
                 />
             )}
 

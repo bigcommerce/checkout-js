@@ -1,4 +1,5 @@
 import {
+    type CardInstrument,
     type CheckoutSelectors,
     type CheckoutService,
     createCheckoutService,
@@ -69,5 +70,45 @@ describe('BigCommercePaymentsFastlaneForm', () => {
         expect(
             screen.getByTestId('big-commerce-payments-fastlane-cc-form-container'),
         ).toBeInTheDocument();
+    });
+
+    describe('when the cards are loaded again', () => {
+        const oldInstrument = { ...getCardInstrument(), bigpayToken: 'old-token', last4: '1111' };
+        const newInstrument = { ...getCardInstrument(), bigpayToken: 'new-token', last4: '2222' };
+
+        const mockInstruments = (instruments: CardInstrument[]) =>
+            jest
+                .spyOn(checkoutState.data, 'getPaymentProviderCustomer')
+                .mockReturnValue({ instruments });
+
+        it('selects the new card instead of the one from the previous load', () => {
+            mockInstruments([oldInstrument]);
+
+            const view = render(<BigCommercePaymentsFastlaneFormMock />);
+
+            expect(paymentForm.setFieldValue).toHaveBeenLastCalledWith('instrumentId', 'old-token');
+
+            mockInstruments([newInstrument]);
+            view.rerender(<BigCommercePaymentsFastlaneFormMock />);
+
+            expect(paymentForm.setFieldValue).toHaveBeenLastCalledWith('instrumentId', 'new-token');
+            expect(screen.getByTestId('big-commerce-fastlane-instrument-last4')).toHaveTextContent(
+                '2222',
+            );
+        });
+
+        it('clears the selected card when there are no cards any more', () => {
+            mockInstruments([oldInstrument]);
+
+            const view = render(<BigCommercePaymentsFastlaneFormMock />);
+
+            mockInstruments([]);
+            view.rerender(<BigCommercePaymentsFastlaneFormMock />);
+
+            expect(paymentForm.setFieldValue).toHaveBeenLastCalledWith('instrumentId', '');
+            expect(
+                screen.getByTestId('big-commerce-payments-fastlane-cc-form-container'),
+            ).toBeInTheDocument();
+        });
     });
 });

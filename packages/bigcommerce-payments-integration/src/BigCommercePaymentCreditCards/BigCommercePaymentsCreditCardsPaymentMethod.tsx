@@ -1,8 +1,16 @@
 import { type CardInstrument, type LegacyHostedFormOptions } from '@bigcommerce/checkout-sdk';
 import { createBigCommercePaymentsCreditCardsPaymentStrategy } from '@bigcommerce/checkout-sdk/integrations/bigcommerce-payments';
 import { compact, forIn } from 'lodash';
-import React, { type FunctionComponent, type ReactNode, useCallback, useState } from 'react';
+import React, {
+    type FunctionComponent,
+    type ReactNode,
+    useCallback,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 
+import { getShopperCurrencyOffer } from '@bigcommerce/checkout/bigcommerce-payments-utils';
 import {
     CreditCardPaymentMethodComponent,
     type CreditCardPaymentMethodProps,
@@ -35,8 +43,35 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
     const { cardCode, showCardHolderName, isHostedFormEnabled, requireCustomerCode } =
         method.config;
 
+    // The card fields are loaded in the currency the shopper pays in, so a currency
+    // choice made after they rendered re-initializes them in that currency
+    const offer = getShopperCurrencyOffer(method);
+    const shopperCurrencyKey = offer?.isSelected ? offer.currency : 'cart-currency';
+
     const [focusedFieldType, setFocusedFieldType] = useState<string>();
     const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [loadedCurrencyKey, setLoadedCurrencyKey] = useState(shopperCurrencyKey);
+    // The card form keeps the shopper's card choice and loses it when it remounts, so it
+    // reports the choice here and the remounted form starts from it
+    const [cardChoice, setCardChoice] = useState<string>();
+    // Loads run one after another, so a load started before the currency changed finishes
+    // before the next one starts: only the latest load may hide the overlay
+    const latestLoadIdRef = useRef(0);
+    // The currency of the card form that is mounted now
+    const mountedCurrencyKeyRef = useRef(shopperCurrencyKey);
+
+    // The card fields remount in the new currency, so show the overlay until they load again
+    if (loadedCurrencyKey !== shopperCurrencyKey) {
+        setLoadedCurrencyKey(shopperCurrencyKey);
+        setIsLoading(true);
+    }
+
+    // A layout effect, so it is set before the new form's own effects ask for a load
+    useLayoutEffect(() => {
+        mountedCurrencyKeyRef.current = shopperCurrencyKey;
+        // Loads started for the previous currency must not hide the overlay any more
+        latestLoadIdRef.current += 1;
+    }, [shopperCurrencyKey]);
 
     const { setFieldTouched, setFieldValue, setSubmitted, submitForm } = paymentForm;
     const isInstrumentCardCodeRequiredProp = isInstrumentCardCodeRequiredSelector(checkoutState);
@@ -251,18 +286,33 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
     const initializeBigCommercePaymentsCreditCardPayment: CreditCardPaymentMethodProps['initializePayment'] =
         useCallback(
             async (options, selectedInstrument) => {
+                const form = isHostedFormEnabled
+                    ? await getHostedFormOptions(selectedInstrument)
+                    : undefined;
+
+                // A form unmounted by a currency change must not load its fields
+                if (mountedCurrencyKeyRef.current !== shopperCurrencyKey) {
+                    return checkoutService.getState();
+                }
+
+                latestLoadIdRef.current += 1;
+
+                const loadId = latestLoadIdRef.current;
+
                 return initializePayment({
                     ...options,
                     integrations: [createBigCommercePaymentsCreditCardsPaymentStrategy],
                     bigcommerce_payments_creditcards: {
-                        form: isHostedFormEnabled
-                            ? await getHostedFormOptions(selectedInstrument)
-                            : undefined,
-                        onLoadComplete: () => setIsLoading(false),
+                        form,
+                        onLoadComplete: () => {
+                            if (loadId === latestLoadIdRef.current) {
+                                setIsLoading(false);
+                            }
+                        },
                     },
                 });
             },
-            [getHostedFormOptions, initializePayment],
+            [checkoutService, getHostedFormOptions, initializePayment, shopperCurrencyKey],
         );
 
     // Info: isHostedFormEnabled is an option in store config which responsible for switching BigCommercePayments Credit Card form
@@ -270,6 +320,7 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
     return isHostedFormEnabled ? (
         <LoadingOverlay isLoading={isLoading}>
             <CreditCardPaymentMethodComponent
+                key={shopperCurrencyKey}
                 {...props}
                 cardFieldset={
                     <HostedCreditCardFieldset
@@ -289,7 +340,9 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
                 deinitializePayment={checkoutService.deinitializePayment}
                 getHostedFormOptions={getHostedFormOptions}
                 getStoredCardValidationFieldset={getHostedStoredCardValidationFieldset}
+                initialInstrumentId={cardChoice}
                 initializePayment={initializeBigCommercePaymentsCreditCardPayment}
+                onCardChoiceChange={setCardChoice}
                 storedCardValidationSchema={getHostedInstrumentValidationSchema({
                     language,
                     isCardExpiryRequired: true,
@@ -298,9 +351,12 @@ const BigCommercePaymentsCreditCardsPaymentMethod: FunctionComponent<PaymentMeth
         </LoadingOverlay>
     ) : (
         <CreditCardPaymentMethodComponent
+            key={shopperCurrencyKey}
             {...props}
             deinitializePayment={checkoutService.deinitializePayment}
+            initialInstrumentId={cardChoice}
             initializePayment={initializeBigCommercePaymentsCreditCardPayment}
+            onCardChoiceChange={setCardChoice}
         />
     );
 };
