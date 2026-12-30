@@ -144,6 +144,65 @@ describe('buildBundleItemsMapFromOrder()', () => {
         });
     });
 
+    describe('when a child references its parent by parentId and the parent has no options', () => {
+        const parent = { ...getPhysicalItem(), id: 159 as unknown as string, options: undefined };
+        const child = {
+            ...getDigitalItem(),
+            id: 160 as unknown as string,
+            parentId: 159 as unknown as string,
+            addedByAttributeId: 'attr-legacy',
+        };
+        const lineItems = { ...emptyLineItems, physicalItems: [parent], digitalItems: [child] };
+        const orderBundledItems = { ...emptyBundledItems, digitalItems: [child] };
+
+        it('maps the child under the parent id', () => {
+            const { bundleItemsMap } = buildBundleItemsMapFromOrder(lineItems, orderBundledItems);
+
+            expect(bundleItemsMap.get('159')).toEqual([child]);
+        });
+
+        it('removes the child from nonBundledItems', () => {
+            const { nonBundledItems } = buildBundleItemsMapFromOrder(lineItems, orderBundledItems);
+
+            expect(nonBundledItems.digitalItems).toHaveLength(0);
+            expect(nonBundledItems.physicalItems).toHaveLength(1);
+        });
+    });
+
+    describe('when a child matches its parent by both attributeId and parentId', () => {
+        const parent = {
+            ...getPhysicalItem(),
+            id: 'parent-both',
+            options: [{ name: 'n', nameId: 1, value: 'v', valueId: 3, attributeId: 'attr-both' }],
+        };
+        const child = {
+            ...getDigitalItem(),
+            id: 'child-both',
+            parentId: 'parent-both',
+            addedByAttributeId: 'attr-both',
+        };
+        const lineItems = { ...emptyLineItems, physicalItems: [parent] };
+        const orderBundledItems = { ...emptyBundledItems, digitalItems: [child] };
+
+        it('lists the child only once', () => {
+            const { bundleItemsMap } = buildBundleItemsMapFromOrder(lineItems, orderBundledItems);
+
+            expect(bundleItemsMap.get('parent-both')).toHaveLength(1);
+        });
+    });
+
+    describe('when a child has a parentId that matches no line item', () => {
+        const child = { ...getDigitalItem(), id: 'child-lost', parentId: 'nobody' };
+        const lineItems = { ...emptyLineItems, physicalItems: [getPhysicalItem()] };
+        const orderBundledItems = { ...emptyBundledItems, digitalItems: [child] };
+
+        it('does not add an entry to the map', () => {
+            const { bundleItemsMap } = buildBundleItemsMapFromOrder(lineItems, orderBundledItems);
+
+            expect(bundleItemsMap.size).toBe(0);
+        });
+    });
+
     describe('when a bundle child also appears in lineItems (defensive filter)', () => {
         const parent = {
             ...getPhysicalItem(),

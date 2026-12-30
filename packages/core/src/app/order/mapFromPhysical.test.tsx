@@ -1,6 +1,10 @@
-import { type LineItemOption, type PhysicalItem } from '@bigcommerce/checkout-sdk';
+import {
+    type DigitalItem,
+    type LineItemOption,
+    type PhysicalItem,
+} from '@bigcommerce/checkout-sdk';
 
-import { getPhysicalItem } from '../cart/lineItem.mock';
+import { getDigitalItem, getPhysicalItem } from '../cart/lineItem.mock';
 
 import mapFromPhysical from './mapFromPhysical';
 
@@ -158,6 +162,98 @@ describe('mapFromPhysical()', () => {
             const result = mapFromPhysical(getPhysicalItem(), new Map());
 
             expect(result.bundledItems).toBeUndefined();
+        });
+    });
+
+    describe('with digital bundled items', () => {
+        const parent = {
+            ...getPhysicalItem(),
+            id: '666',
+            options: [
+                {
+                    name: 'Digital extras',
+                    nameId: 11,
+                    value: 'Digital Guide',
+                    valueId: 2,
+                    attributeId: 'attr-picklist',
+                },
+            ] as LineItemOption[],
+        };
+
+        const getDigitalChild = (downloadPageUrl?: string): DigitalItem =>
+            ({
+                ...getDigitalItem(),
+                id: '777',
+                parentId: '666',
+                addedByAttributeId: 'attr-picklist',
+                downloadPageUrl,
+            }) as unknown as DigitalItem;
+
+        it('does not add a download link option when the experiment is off', () => {
+            const bundleItemsMap = new Map([
+                ['666', [getDigitalChild('/account.php?action=download_item&data=abc')]],
+            ]);
+
+            const result = mapFromPhysical(parent, bundleItemsMap, false);
+
+            expect(result.productOptions).toHaveLength(1);
+            expect(result.productOptions![0].testId).toBe('cart-item-product-option');
+        });
+
+        it('does not add a download link option by default', () => {
+            const bundleItemsMap = new Map([
+                ['666', [getDigitalChild('/account.php?action=download_item&data=abc')]],
+            ]);
+
+            const result = mapFromPhysical(parent, bundleItemsMap);
+
+            expect(result.productOptions).toHaveLength(1);
+        });
+
+        it('adds a download link option when the digital child has a download page url', () => {
+            const bundleItemsMap = new Map([
+                ['666', [getDigitalChild('/account.php?action=download_item&data=abc')]],
+            ]);
+
+            const result = mapFromPhysical(parent, bundleItemsMap, true);
+
+            expect(result.productOptions).toHaveLength(2);
+            expect(result.productOptions![0].isMainBundledItem).toBe(true);
+            expect(result.productOptions![1].testId).toBe('cart-item-digital-product-download');
+        });
+
+        it('does not add a download link option when the digital child has no download page url', () => {
+            const bundleItemsMap = new Map([['666', [getDigitalChild(undefined)]]]);
+
+            const result = mapFromPhysical(parent, bundleItemsMap, true);
+
+            expect(result.productOptions).toHaveLength(1);
+        });
+
+        it('does not add a download link option for physical children', () => {
+            const child = {
+                ...getPhysicalItem(),
+                id: '778',
+                parentId: '666',
+                addedByAttributeId: 'attr-picklist',
+            } as unknown as PhysicalItem;
+
+            const result = mapFromPhysical(parent, new Map([['666', [child]]]), true);
+
+            expect(result.productOptions).toHaveLength(1);
+        });
+
+        it('adds a single link when children share the same download page url', () => {
+            const url = '/account.php?action=download_item&data=abc';
+            const bundleItemsMap = new Map([['666', [getDigitalChild(url), getDigitalChild(url)]]]);
+
+            const result = mapFromPhysical(parent, bundleItemsMap, true);
+
+            expect(
+                result.productOptions!.filter(
+                    (option) => option.testId === 'cart-item-digital-product-download',
+                ),
+            ).toHaveLength(1);
         });
     });
 });
