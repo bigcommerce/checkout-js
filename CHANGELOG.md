@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.946.4](https://github.com/bigcommerce/checkout-js/compare/v1.946.3...v1.946.4) (2026-12-30)
+
+
+### Bug Fixes
+
+* **payment:** PAYPAL-7655 bump checkout-sdk version ([6e79028](https://github.com/bigcommerce/checkout-js/commit/6e79028db12eedd08afae7e0d3e83180c426062f))
+
 ### [1.946.3](https://github.com/bigcommerce/checkout-js/compare/v1.946.2...v1.946.3) (2026-12-30)
 
 ### [1.946.2](https://github.com/bigcommerce/checkout-js/compare/v1.946.1...v1.946.2) (2026-12-29)
