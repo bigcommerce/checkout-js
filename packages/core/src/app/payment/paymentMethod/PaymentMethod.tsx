@@ -55,7 +55,6 @@ const KNOWN_API_METHOD_IDS = new Set([
     'cybersource',
     'elavon',
     'bnz',
-    'vantivcore',
 ]);
 
 /**

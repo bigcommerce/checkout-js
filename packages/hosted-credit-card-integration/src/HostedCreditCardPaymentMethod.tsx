@@ -54,5 +54,9 @@ export default toResolvableComponent<PaymentMethodProps, PaymentMethodResolveId>
             id: 'authorizenet',
             experiment: 'PI-4745_authorizenet_resolver_configuration',
         },
+        {
+            id: 'vantivcore',
+            experiment: 'PI-4757_vantivcore_resolver_configuration',
+        },
     ],
 );
